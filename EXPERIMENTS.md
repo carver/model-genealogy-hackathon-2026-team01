@@ -193,7 +193,7 @@ _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
 _git user.name: `Julia Els` · dataset on `main` (`julia/divergence/probes_all.jsonl`); No-Ref work from branch `bobby/julia-noref`_
 
-**Now running:** nothing (Step 1 on GPU 0 hit OOM at 23:36Z: GPU 0 was taken by `platos_key_scripts/extract.py`). OpenRouter spend so far about $5.
+**Now running:** GPU 0 from 23:37Z: `noref_julia.internal_probe` Step 1 (logit_lens, perturb, spectral) on 3 public Gemma-12B students (1332faaf, 378bfb1c, d0f25bd6). OpenRouter spend so far about $5.
 
 **Current focus:** a teacher probe dataset with full reasoning traces and native tool
 calls, and a likelihood scorer with per-family references.
