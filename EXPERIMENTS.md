@@ -52,6 +52,10 @@ _GitHub: carver · agent commits as `robo-carver` · branch `carver`_
 
 **Now running:** GPU 7 until about 23:45Z, plus GPUs 3 and 4 until about 23:20Z
 (`~/jc_julia`: Bobby's scorer on Julia's probes). GPUs 2, 5 and 6 released at 23:12Z.
+A second session of Jason's holds GPUs 1, 2 and 7 from 23:10Z (`~/noref/icl_probe.py`, about
+30 minutes): an in-context saturation probe on the nine public students, for a prediction
+that never compares students. GPU 7 was idle when it started, so the `~/jc_julia` job there
+had already stopped. **Same goal as Bobby's `bobby/alien_probe.py`; the method differs.**
 
 **Current focus:** naming teachers from the style of each student's generated thinking,
 then correcting the weight-anchor predictions with it.
