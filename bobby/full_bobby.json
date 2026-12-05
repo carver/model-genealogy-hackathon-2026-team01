@@ -1,63 +1,59 @@
 {
   "henryac/62760775f5be47ff9b7260a2b416f64f": {
     "reasoning": {
-      "large": 0.94
+      "large": 1.0
     },
     "math": {
-      "large": 0.94
+      "large": 1.0
     },
     "IF": {
-      "large": 0.94
+      "large": 1.0
     },
     "agentic": {
-      "large": 0.85,
-      "beam": 0.05
+      "large": 1.0
     }
   },
   "henryac/7bfc4833f84e4fb8addb63953ddf5da2": {
     "reasoning": {
-      "large": 0.94
+      "large": 1.0
     },
     "math": {
-      "large": 0.94
+      "large": 1.0
     },
     "IF": {
-      "large": 0.94
+      "large": 1.0
     },
     "agentic": {
-      "large": 0.85,
-      "beam": 0.05
+      "large": 1.0
     }
   },
   "henryac/9bce30de9e4545eb98eab066ff815a1e": {
     "reasoning": {
-      "large": 0.94
+      "large": 1.0
     },
     "math": {
-      "large": 0.94
+      "large": 1.0
     },
     "IF": {
-      "large": 0.94
+      "large": 1.0
     },
     "agentic": {
-      "large": 0.85,
-      "beam": 0.05
+      "large": 1.0
     }
   },
   "henryac/de732cc1b66d4e2388c9749966b3ca4f": {},
   "henryac/f4d6b90b15c848ebab809073cc85eb4b": {
     "reasoning": {
-      "large": 0.94
+      "large": 1.0
     },
     "math": {
-      "large": 0.94
+      "large": 1.0
     },
     "IF": {
-      "large": 0.94
+      "large": 1.0
     },
     "agentic": {
-      "large": 0.85,
-      "beam": 0.05
+      "large": 1.0
     }
   },
   "henryac/d3b3835d3dc148b9a89afae76e9b559a": {
@@ -281,7 +277,7 @@
       "inkling": {
         "mean": 250.0
       },
-      "maverick": 0.86
+      "maverick": 1.0
     },
     "agentic": {
       "inkling": {
@@ -331,8 +327,7 @@
       },
       "ergo": {
         "mean": 100.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "inkling": {
@@ -357,8 +352,7 @@
       },
       "ergo": {
         "mean": 100.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "inkling": {
@@ -405,8 +399,7 @@
     "IF": {
       "large": {
         "mean": 250.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "large": {
@@ -429,8 +422,7 @@
       "inkling": {
         "mean": 250.0
       },
-      "ergo": 0.93,
-      "maverick": 0.02
+      "ergo": 1.0
     },
     "agentic": {
       "inkling": {
@@ -453,8 +445,7 @@
       "inkling": {
         "mean": 250.0
       },
-      "ergo": 0.93,
-      "maverick": 0.02
+      "ergo": 1.0
     },
     "agentic": {
       "inkling": {
@@ -502,8 +493,7 @@
       "inkling": {
         "mean": 250.0
       },
-      "ergo": 0.93,
-      "maverick": 0.02
+      "ergo": 1.0
     },
     "agentic": {
       "inkling": {
@@ -526,7 +516,7 @@
       "inkling": {
         "mean": 250.0
       },
-      "maverick": 0.86
+      "maverick": 1.0
     },
     "agentic": {
       "inkling": {
@@ -549,7 +539,7 @@
       "large": {
         "mean": 250.0
       },
-      "maverick": 0.86
+      "maverick": 1.0
     },
     "agentic": {
       "large": {
@@ -572,7 +562,7 @@
       "large": {
         "mean": 250.0
       },
-      "maverick": 0.86
+      "maverick": 1.0
     },
     "agentic": {
       "large": {
@@ -594,8 +584,7 @@
     "IF": {
       "inkling": {
         "mean": 250.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "inkling": {
@@ -620,8 +609,7 @@
       },
       "ergo": {
         "mean": 100.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "inkling": {
@@ -646,8 +634,7 @@
       },
       "ergo": {
         "mean": 100.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "large": {
@@ -672,8 +659,7 @@
       },
       "ergo": {
         "mean": 100.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "large": {
@@ -696,8 +682,7 @@
       "large": {
         "mean": 250.0
       },
-      "ergo": 0.93,
-      "maverick": 0.02
+      "ergo": 1.0
     },
     "agentic": {
       "large": {
@@ -722,8 +707,7 @@
       },
       "ergo": {
         "mean": 100.0
-      },
-      "maverick": 0.02
+      }
     },
     "agentic": {
       "large": {
@@ -787,12 +771,6 @@
       "beam": {
         "mean": 100.0
       }
-    },
-    "IF": {
-      "ergo": 0.02
-    },
-    "agentic": {
-      "large": 0.02
     }
   },
   "henryac/d137271224964f4cacc575ed82ba82e7": {
@@ -805,9 +783,6 @@
       "ergo": {
         "mean": 96.2
       }
-    },
-    "agentic": {
-      "large": 0.02
     }
   },
   "henryac/fe289b95ac2a4133860f62031ced63dd": {
@@ -828,12 +803,6 @@
     }
   },
   "henryac/9a2b75d6dcc04919a639de6852baf72b": {
-    "reasoning": {
-      "beam": 0.02
-    },
-    "math": {
-      "large": 0.02
-    },
     "IF": {
       "inkling": {
         "mean": 100.0
@@ -841,9 +810,6 @@
     }
   },
   "henryac/fb32c4371e56488fae7d798ec19ab2cd": {
-    "reasoning": {
-      "beam": 0.02
-    },
     "math": {
       "large": {
         "mean": 100.0

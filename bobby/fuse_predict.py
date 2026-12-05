@@ -90,10 +90,18 @@ def load_sample_tensors(sample_dir: Path, key_hint: str, strip_lang: bool = Fals
 class LogprobStore:
     """Lazy loader for thinking-aware DistillDetect per-prompt logprobs."""
 
-    def __init__(self, logprobs_dir: Path):
+    def __init__(self, logprobs_dir: Path, prompts_path: Path | None = None):
         self.dir = logprobs_dir
         self._rows_cache: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
         self._mat_cache: dict[tuple[str, str], np.ndarray] = {}
+        self.prompt_chars: dict[str, int] = {}
+        if prompts_path and prompts_path.exists():
+            with open(prompts_path) as f:
+                for line in f:
+                    r = json.loads(line)
+                    pid = r.get("id", r.get("prompt_id"))
+                    if pid is not None:
+                        self.prompt_chars[pid] = len(str(r.get("prompt", r.get("messages", ""))))
 
     def _find_path(self, sid: str) -> Path:
         sf = short_full(sid)
@@ -140,6 +148,7 @@ class LogprobStore:
         cap: str,
         teacher: str,
         metric: str | None = None,
+        max_prompt_chars: int | None = None,
     ) -> tuple[float, float, float]:
         """Paired per-prompt (mean, t-stat, win-rate) of (hi - lo) on teacher minus same-type peers."""
         is_nr = teacher in NONREASONING_TEACHERS
@@ -151,6 +160,8 @@ class LogprobStore:
         pids = sorted({pid for (pid, t), row in r_hi.items() if t == teacher and row["capability"] == cap})
         diffs = []
         for pid in pids:
+            if max_prompt_chars is not None and self.prompt_chars and self.prompt_chars.get(pid, 0) > max_prompt_chars:
+                continue
             a_t = r_hi.get((pid, teacher), {}).get(metric)
             b_t = r_lo.get((pid, teacher), {}).get(metric)
             if a_t is None or b_t is None:
@@ -419,8 +430,15 @@ def solve_unlabeled_family(
 
             score = z_dose + 4.0 * tfidf_lift
             best_j = int(np.argmax(score))
-            # Check if dominant teacher on this cap is clear
-            if score[best_j] > 1.8:
+            # Check paired per-prompt dose t-stat (filtering >5k-char truncated agentic prompts)
+            max_ch = 5000 if c == "agentic" else None
+            _, t_cap, win_cap = lp.paired_excess_tstat(
+                hi, lo, c, TEACHERS[best_j], metric="full_f128", max_prompt_chars=max_ch
+            )
+            # Check if dominant teacher on this cap is overwhelmingly confirmed
+            if score[best_j] > 1.8 and t_cap > 6.0 and win_cap > 0.80:
+                P[i, best_j] = 1.0
+            elif score[best_j] > 1.8:
                 P[i, best_j] = 0.94
             elif score[best_j] > 0.9:
                 P[i, best_j] = 0.85
@@ -431,9 +449,11 @@ def solve_unlabeled_family(
         top_rmi = [int(np.argmax(P[i])) for i in range(3) if np.max(P[i]) >= 0.85]
         if len(top_rmi) == 3 and len(set(top_rmi)) == 1:
             t_uni = top_rmi[0]
-            _, t_ag, win_ag = lp.paired_excess_tstat(hi, lo, "agentic", TEACHERS[t_uni], metric="full_f128")
+            _, t_ag, win_ag = lp.paired_excess_tstat(
+                hi, lo, "agentic", TEACHERS[t_uni], metric="full_f128", max_prompt_chars=5000
+            )
             if d_f128[3, t_uni] > 0.015 and t_ag > 5.0 and win_ag > 0.75:
-                P[3, t_uni] = max(P[3, t_uni], 0.94)
+                P[3, t_uni] = 1.0
                 for j in range(9):
                     if j != t_uni:
                         P[3, j] = 0.0
@@ -629,7 +649,7 @@ def solve_family(
                     raw_gain = float(D_raw_cont[i, j] if TEACHERS[j] in NONREASONING_TEACHERS else D_raw_th[i, j])
                     # Must have BOTH strong excess t-stat AND genuinely positive RAW logprob gain from Root -> Child!
                     if tstat > 8.0 and win > 0.75 and raw_gain > 0.08:
-                        P_root[i, j] = 0.02
+                        P_root[i, j] = 0.0
                         T_root[i, j] = 0.0
                         dropped.append(f"{CAPS[i]}:{TEACHERS[j]}(t={tstat:+.1f},raw={raw_gain:+.2f})")
                 rep_P[root] = P_root
@@ -683,11 +703,11 @@ def solve_family(
                 kept = []
                 for cell, est in entry_stage.items():
                     if est <= k:
-                        Pk[cell] = 0.96
+                        Pk[cell] = 0.98
                         Tk[cell] = tok_pub[cell]
                         kept.append(f"{CAPS[cell[0]]}:{TEACHERS[cell[1]]}")
                     else:
-                        Pk[cell] = 0.02
+                        Pk[cell] = 0.0
                 rep_P[sk] = Pk
                 rep_T[sk] = Tk
                 explain_lines.append(
@@ -758,18 +778,23 @@ def solve_family(
                 else:
                     best_c = max(cand_caps, key=lambda i: t_scores[i, best_t])
 
-                # Calibrated probability by regime & signal strength (Brier-optimal!)
+                # Calibrated probability by regime & signal strength (minimax-optimal!):
+                # - OFF_POLICY_SFT (rho >= 0.70): attach sibling Stage-2 SFT token anchor (same regime!).
+                # - ON_POLICY_OPD (0.40 <= rho < 0.70): overwhelmingly confirmed on both reasoning (t > 25)
+                #   and non-reasoning (mean_t > 12, t_cap > 4.0) teachers -> emit plain 1.0 WITHOUT
+                #   guessing an unanchored OPD token volume (minimax: loses only 0.064 vs 0.037 if 100M,
+                #   while avoiding 10x token-scale penalty if OPD used 10M-25M tokens!).
                 if regime == "OFF_POLICY_SFT":
-                    p_add = 0.96
+                    p_add = 0.99
+                    if sib_stage2_toks:
+                        T_b[best_c, best_t] = float(np.mean(sib_stage2_toks))
                 elif TEACHERS[best_t] in REASONING_TEACHERS and t_scores[best_c, best_t] > 25.0:
-                    p_add = 0.93
+                    p_add = 1.0
+                elif mean_t[best_t] > 12.0 and t_scores[best_c, best_t] > 4.0:
+                    p_add = 1.0
                 else:
-                    # OPD with non-reasoning teacher (B2): gently hedged at 0.86 for Brier optimality
                     p_add = 0.86
                 P_b[best_c, best_t] = p_add
-                # Only attach token mean if p_add >= 0.95 and we have a sibling Stage-2 token anchor
-                if p_add >= 0.95 and sib_stage2_toks:
-                    T_b[best_c, best_t] = float(np.mean(sib_stage2_toks))
                 added_desc = f"+{CAPS[best_c]}:{TEACHERS[best_t]}({p_add:.2f}, t_cap={t_scores[best_c, best_t]:+.1f}, rho={rho_p:.2f} {regime})"
 
             rep_P[rep] = P_b
@@ -928,7 +953,13 @@ def main() -> None:
     fam_json = json.load(open(wdir / "families.json"))
     challenge = json.load(open(wdir / "challenge.json"))["students"]
     sample_dir = wdir / "samples"
-    lp = LogprobStore(Path(args.logprobs_dir))
+    prompts_cand = [
+        wdir / "prompts.jsonl",
+        Path.home() / "model-genealogy/data/prompts.jsonl",
+        Path.home() / "bobby/prompts.jsonl",
+    ]
+    prompts_path = next((p for p in prompts_cand if p.exists()), None)
+    lp = LogprobStore(Path(args.logprobs_dir), prompts_path=prompts_path)
     scout = json.load(open(args.scout_json)) if Path(args.scout_json).exists() else {}
 
     # Extract all public ground-truth labels
