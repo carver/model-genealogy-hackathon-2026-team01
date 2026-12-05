@@ -19,7 +19,20 @@ base, and every other student is predicted from its style shares.
   does not say which capability, and teachers whose data carried no reasoning traces
   stay invisible (public `d0f25bd6` shows only the base's style).
 
-`gen_long.py` generates thinking until the channel closes, for the reasoning-length test.
+`../full_v4.json` is the same build with capability coverage read from the per-capability
+shares (0.75 where the teacher's share on that capability's prompts is 0.3 or more, 0.4
+below). Its style rule scores 74.3 on the public dry run.
+
+## What failed
+
+- Reasoning length. `gen_long.py` generates thinking until the channel closes and
+  `lengths.py` compares it with each teacher's traces on the same prompts. Ergo student
+  `536a635e` has a median math trace of 304 characters against Ergo's 670, nearest to
+  Beam. Five of six teachers sit between 460 and 760 characters on math, so length
+  separates only Muse. Reasoning prompts mostly hit the 900-token cap.
+- Reading the capability from style. `joint.py` classifies thinking into (teacher,
+  capability) classes. The capability it reports follows the prompt's type, not the
+  student's training data.
 
 Run from a folder holding `think_gens/`, `teacher_responses.jsonl` and `families.json`:
 `python think_shares.py DATA` then `python build_v3.py DATA REPO OUT.json`.

@@ -39,10 +39,12 @@ def from_style(s):
     pred = {c: {} for c in CAPS}
     for t in RT:
         pt = p_teacher(sh["all"][t])
-        cover = 0.9 if sh["all"][t] >= 0.75 else 0.5   # share of capabilities a present teacher covers
-        pc = pt * cover
         best = max((c for c in CAPS if c in sh), key=lambda c: sh[c][t])
         for c in CAPS:
+            # P(capability | teacher present): on the public students about 0.75 where the
+            # teacher's share on that capability's prompts is 0.3 or more, 0.4 below it
+            cover = 0.9 if sh["all"][t] >= 0.75 else 0.75 if sh.get(c, {}).get(t, 0) >= 0.3 else 0.4
+            pc = pt * cover
             # the teacher-level item reads the max over capabilities, so one cell carries it
             p = (W_T * pt + W_C * pc) / (W_T + W_C) if c == best else pc
             if p >= 0.02: pred[c][t] = round(p, 3)
