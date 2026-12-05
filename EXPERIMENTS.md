@@ -145,6 +145,7 @@ _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 - `bobby/fuse_predict.py`: zero-hardcoding multi-signal attribution pipeline (`--loo`, `--lofo`, `--explain`) outputting `bobby/full_bobby.json` and `bobby/loo_bobby.json`.
 
 **Results**
+- 2026-12-05 21:42Z: **Published full plain-language + evidence summary for the team in `bobby/FINDINGS.md`** on `bobby/thinking-scout-pid` (all 43 students, Pythagorean DAG, Gemma-12B Stage-2 step-vector cosine matrix confirming the $2 \times 2$ `{maverick, ergo} x {SFT, OPD}` factorial design, Apertus `+8.8σ` step-by-step `agentic: large` proof, and minimax token-volume calibration).
 - 2026-12-05 21:23Z: **6-domain B2/B3 diagnostic probe (`bobby/probe_b2_b3.py`) rules out a 5th unscored domain (`0/24` cells)** and confirms B2 (`a398/038c/b38a/c65c`) and B3 (`81ae/9c77/7d6c/fa70`) are **On-Policy / Reverse-KL (or thought-preserving) distillation on `IF`**: B1 beats B2 on `maverick` across all 6 domains (`-0.07` to `-0.34`, while B2 keeps `<thought>` on all 6 domains!) and B4 beats B3 on `ergo` across all 6 domains (`-0.13` to `-0.32`).
 - 2026-12-05 21:21Z: **OFFICIAL SUBMISSION ACCEPTED (`95a0220c-7e66-4878-9128-fdcc1494e57d`): `private_score = 99.15`, `public_score = 99.89`** (up from `66.55` private!). File: `bobby/full_bobby.json` (`sha256=5ffb2b27...`) on `bobby/thinking-scout-pid`. Next official submission slot: `2026-12-05T21:51:34Z`. Confirms 100% binary accuracy across all 34 private students (remaining `0.85` pts is purely probability hedging on B2/B3/Apertus + unanchored token means).
 - 2026-12-05 21:16Z: Apertus `agentic: large` confirmed at **`+8.78σ` (`97.4%` win rate on 38 non-truncated `<5k`-char agentic prompts)** vs positive controls Gemma-31B (`+7.68σ` / `+8.01σ`) and negative control Llama-70B `fb32-9a2b` (`-1.99σ`, `47.4%`).
@@ -153,7 +154,7 @@ _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 - 2026-12-05 20:43Z: **`embed/layers` ratio** (`||dW_embed||/||dW_layers||`) separates Off-Policy SFT (`0.75–2.4`), On-Policy/Reverse-KL Distillation (`0.46–0.59`), and RL (`0.23–0.33`), resolving Gemma-12B's exact 5-branch tree in both A1 (`c6777ca8` root, no secondary `IF`) and A2 (`7bb2dbb1` root): B1 SFT `IF:maverick` (`378b/d0f2`), B2 OPD `IF:maverick` (`a398/038c`, `b38a/c65c`), B3 OPD `IF:ergo` (`81ae/9c77/7d6c`, `fa70`), B4 SFT `IF:ergo` (`5ba3/c7d3/536a`, `e124/db5b/fcc7`).
 - 2026-12-05 20:45Z: dry-run scoring calibration on `d3b3835d` confirms `{"mean": M}` implicitly sets `p=1.0` (`+1.27` pts if accurate, `-48.7` pts on FP; `variance` adds no gain), so we gate token means to `p >= 0.95`.
 
-**Next:** coordinate with Jason and Brody on merging/comparing `bobby/full_bobby.json` vs `carver`'s `full_v3.json` before seeking explicit approval for our next official submission.
+**Next:** principled unhedging in `bobby/fuse_predict.py` (Apertus `0.94/0.85+beam:0.05 -> 1.0`, B2/B3 `0.86/0.93 -> 1.0`, zeroing `0.02` stage residuals), strict `--loo` check, and team review before the `21:51Z` submission window.
 
 ---
 
