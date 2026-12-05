@@ -64,6 +64,10 @@ then correcting the weight-anchor predictions with it.
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
 **Results**
+- 2026-12-05 21:40Z: **prefilling a teacher's opening words failed** to expose teachers
+  that free thinking misses (`d0f25bd6`: +0.01 toward Muse; `397bf05a`: +0.10 toward Ergo
+  on IF; every student +0.2 to +0.4 toward Beam). GPUs 0 and 1 used 21:20Z to 21:40Z,
+  released. Details: `weights/style/README.md` on `carver`.
 - 2026-12-05 21:08Z: **reasoning length failed** as a fingerprint: Ergo student `536a635e`
   writes math traces of 304 characters (median) against Ergo's 670, and five of six
   teachers sit between 460 and 760. Reading the capability from style also failed: it
