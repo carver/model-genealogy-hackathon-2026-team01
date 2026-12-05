@@ -144,7 +144,7 @@ responses a higher likelihood than its base model does?
 
 _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
-**Now running:** GPU 0 from 23:05Z (~5 min): No-Ref / Alien-Model Step 1 sanity check (`bobby/alien_probe.py` on 3 public Gemma-12B students: `1332faaf`, `378bfb1c`, `d0f25bd6`; GPU 1 remains free). `~$0.15` total OpenRouter spend.
+**Now running:** nothing on the node (GPU 0 released at 23:28Z after No-Ref Step 1 sanity check). `~$0.15` total OpenRouter spend.
 
 **Current focus:** fusing thinking-aware DistillDetect logprobs, thinking-channel SCOUT/TF-IDF/NNLS, and Pythagorean weight-delta lineage DAG + `embed/layers` regime forensics (framed via Natural Latents, PID, and Model Hermeneutics).
 
