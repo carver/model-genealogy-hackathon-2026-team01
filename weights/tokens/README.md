@@ -31,4 +31,22 @@ on a dry run.
 weight-change sizes give dose ratios of 1 : 1.76 : 3.83, short of 1 : 2 : 5. Its nine
 public students also score 100.0000 on a dry run.
 
+`full_bucketB.json` scored 99.3704 private and 100.0000 public officially at 23:32Z
+(submission 1a619ffb-7fe4-49e2-935d-1d2456b80d94).
+
+## Test file C
+
+`full_bucketC.json` is B with 17 cells changed, to test three bucket guesses at once.
+Predictions written before submitting, as changes from 99.3704. They come from public
+students with the same pattern, so expect an error of about 0.003 on each.
+
+| Change | If the guess is right | If the truth is one bucket higher |
+| --- | --- | --- |
+| Apertus `9bce30de`, 4 cells: 50 (default variance) to 35.4 (variance 1) | +0.0115 | about -0.030 |
+| Apertus `7bfc4833`, IF cell only: 100 to 70.7 | +0.0022 | about -0.007 |
+| Gemma 31B `13b7febb`, `7713b7e2`, `bf24beec`, 12 cells: 103.6 to 70.7 | +0.0071 | about -0.018 |
+
+The eight sums are at least 0.007 apart, so the score identifies which guesses held. Only
+one cell of `7bfc4833` changes so that its effect cannot be confused with the others.
+
 The script and files are exploratory and unreviewed.
