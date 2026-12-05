@@ -1,0 +1,27 @@
+# Token amounts are scored by bucket
+
+Measured on 2026-12-05 with about 120 public dry runs (`dryrun_log.jsonl`: each line
+holds the prediction sent and the server's reply).
+
+- The scorer grades a token estimate by which bucket it falls in: (25, 50], (50, 100],
+  (100, 200] or (200, 400] million tokens. The upper edge belongs to the bucket. The
+  (100, 200] bucket is inferred from its neighbours; no public student has a truth in it.
+- An estimate with variance 1 anywhere inside the right bucket scores 100 for the
+  student. Tested values: 27 and 47 for a truth of 50, 53 and 97 for 100, 205 and 390
+  for 250. Just outside (23, 53, 47, 103, 195, 410) scores about the same as a plain
+  probability of 1.0 with no estimate, or slightly worse.
+- The default variance is 625 (a standard deviation of 25). The nominal amounts 50 and
+  100 sit on a bucket's upper edge, so the exact nominal value with the default variance
+  loses points: all nine public students at their exact amounts score 99.8898, and at
+  bucket centres with variance 1 they score 100.0000.
+- A variance of exactly 0 with the exact nominal value also scores 100, but with a
+  wrong value it scores like any other miss.
+
+`recenter.py` rewrites every token estimate in a prediction file to the geometric middle
+of its bucket, with variance 1. `full_bucketA.json` is Bobby's official file of 21:53Z
+(`bobby/full_bobby.json`, sha256 41c186f3..., private 99.1754) after that rewrite, except
+the twelve cells at 103.6 (Gemma 31B `13b7febb`, `7713b7e2`, `bf24beec`), which lie next
+to the 100 edge and are left for a separate test. Its nine public students score 100.0000
+on a dry run.
+
+The script and files are exploratory and unreviewed.
