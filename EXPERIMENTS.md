@@ -12,7 +12,7 @@ duplicate work or collide. The rules are in [CLAUDE.md](CLAUDE.md#coordination-e
 
 ## Brody McNutt
 
-_git user.name: `Brody McNutt`_
+_git user.name: `Brody McNutt` · branch `brody`_
 
 **Now running:** nothing on the node.
 
@@ -28,7 +28,9 @@ students that weights can't place.
 - `method/gen_teachers.py`, `method/build_prompts.py`, `method/score_nll.py`: a teacher-NLL
   probe. **This overlaps Thomas's `probe/`.**
 - `method/gclient.py`: API client. Dry runs by default.
-- All of it is in Brody's local clone of the starter, **not in this repo yet**.
+- All of it is under `method/` on branch `brody`, with the write-up in `method/WRITEUP.md`.
+  Large outputs (probe `.npz` arrays, the wo141 tokenizer) are gitignored and live only
+  on Brody's machine.
 
 **Results**
 - 2026-12-05: the `wo141` weights-only students are Llama-3.1-70B-Instruct fine-tunes, the
