@@ -64,6 +64,11 @@ then correcting the weight-anchor predictions with it.
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
 **Results**
+- 2026-12-05 23:32Z: **official submission `1a619ffb-7fe4-49e2-935d-1d2456b80d94`: private
+  99.3704, public 100.0000** (team best, up 0.0604 from 99.3100). File:
+  `weights/tokens/full_bucketB.json` on `carver` (sha256 70122b24...): Bobby's 99.31 file
+  with token estimates at bucket centres, variance 1; Apertus and the 103.6 cells
+  unchanged. Next official slot: 00:02:27Z.
 - 2026-12-05 23:35Z: Bobby's scorer on Julia's 160 probes (`~/jc_julia/logprobs`, 41 models,
   no Llama 70B): every added-teacher call replicates (Ergo and Maverick branches in Gemma
   12B, gpt-oss stages, Gemma 31B all Large). Her probes cannot tell which capability:
