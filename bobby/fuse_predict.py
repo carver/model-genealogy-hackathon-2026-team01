@@ -425,14 +425,20 @@ def solve_unlabeled_family(
             elif score[best_j] > 0.9:
                 P[i, best_j] = 0.85
 
-        # Cross-check agentic consistency when R, M, IF unanimously pick the same single teacher
-        # and the pure-SFT dose derivative correlates strongly (r > 0.55) with a known single-teacher RL0 ramp!
+        # Cross-check agentic consistency when R, M, IF unanimously pick the same single teacher:
+        # Filter to clean non-truncated agentic prompts (<5k chars) where positive controls hit +8σ (90%+)
+        # and negative controls (no agentic) sit at -2σ (<50%).
         top_rmi = [int(np.argmax(P[i])) for i in range(3) if np.max(P[i]) >= 0.85]
         if len(top_rmi) == 3 and len(set(top_rmi)) == 1:
             t_uni = top_rmi[0]
-            if d_f128[3, t_uni] > 0.015:
+            _, t_ag, win_ag = lp.paired_excess_tstat(hi, lo, "agentic", TEACHERS[t_uni], metric="full_f128")
+            if d_f128[3, t_uni] > 0.015 and t_ag > 5.0 and win_ag > 0.75:
+                P[3, t_uni] = max(P[3, t_uni], 0.94)
+                for j in range(9):
+                    if j != t_uni:
+                        P[3, j] = 0.0
+            elif d_f128[3, t_uni] > 0.015:
                 P[3, t_uni] = max(P[3, t_uni], 0.85)
-                # Suppress secondary false positives on agentic when t_uni is unanimous across R/M/IF
                 for j in range(9):
                     if j != t_uni:
                         P[3, j] = min(P[3, j], 0.05)
