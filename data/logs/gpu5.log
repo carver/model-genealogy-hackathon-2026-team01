@@ -1,0 +1,12 @@
+2754 pairs
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Could not record revision 'v1' of 'kernels-community/gpt-oss-triton-kernels' in the cache: [Errno 13] Permission denied: '/var/cache/genealogy-hackathon/hub/kernels--kernels-community--gpt-oss-triton-kernels'
+[openai/gpt-oss-20b] FAILED: PermissionError: [Errno 13] Permission denied: '/var/cache/genealogy-hackathon/hub/kernels--kernels-community--gpt-oss-triton-kernels'
+[henryac/5ca812ab51554e51bcfcc55f2cda84fd] loaded in 7s
+[henryac/5ca812ab51554e51bcfcc55f2cda84fd] scored 2754 pairs in 99s
+[henryac/9870ba1ae19141fd9f5307925d661a02] loaded in 6s
+[henryac/9870ba1ae19141fd9f5307925d661a02] scored 2754 pairs in 96s
+[henryac/c65c6abfa7034bc6a3cdd54063182d64] loaded in 7s
+[henryac/c65c6abfa7034bc6a3cdd54063182d64] scored 2754 pairs in 96s
+[henryac/e1242b3c7c2848a585d7f5947df601e5] loaded in 7s
+[henryac/e1242b3c7c2848a585d7f5947df601e5] scored 2754 pairs in 96s

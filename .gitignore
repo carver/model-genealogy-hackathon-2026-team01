@@ -3,3 +3,13 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
+# secrets and large artifacts: keep out of the public repo
+.env
+*.env
+.node_access.json
+secrets*
+*.safetensors
+*.bin
+*.pt
+hf_cache/
+data/raw/
