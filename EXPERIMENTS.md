@@ -50,8 +50,7 @@ students that weights can't place.
 
 _GitHub: carver · agent commits as `robo-carver` · branch `carver`_
 
-**Now running:** GPUs 0 and 1 on the node until about 21:30Z (`~/wdiff/gen_long.py`,
-uncapped thinking generation for the reasoning-length test).
+**Now running:** nothing on the node (GPUs 0 and 1 released at 21:08Z).
 
 **Current focus:** naming teachers from the style of each student's generated thinking,
 then correcting the weight-anchor predictions with it.
@@ -65,6 +64,12 @@ then correcting the weight-anchor predictions with it.
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
 **Results**
+- 2026-12-05 21:08Z: **reasoning length failed** as a fingerprint: Ergo student `536a635e`
+  writes math traces of 304 characters (median) against Ergo's 670, and five of six
+  teachers sit between 460 and 760. Reading the capability from style also failed: it
+  follows the prompt type. Details: `weights/style/README.md` on `carver`.
+- 2026-12-05 21:08Z: prediction v4, `weights/full_v4.json` on `carver`, replaces v3
+  (capability coverage from per-capability shares; style rule 74.3 on the public dry run).
 - 2026-12-05 21:10Z: prediction v3, `weights/full_v3.json` on branch `carver`: weight
   twins keep their anchor's labels, `de732cc1` is the base, every other student is
   predicted from thinking-style shares. The style rule alone scores 74.0 on a public
