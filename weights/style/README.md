@@ -30,6 +30,14 @@ below). Its style rule scores 74.3 on the public dry run.
   `536a635e` has a median math trace of 304 characters against Ergo's 670, nearest to
   Beam. Five of six teachers sit between 460 and 760 characters on math, so length
   separates only Muse. Reasoning prompts mostly hit the 900-token cap.
+- Prefilling a teacher's opener. `gen_prefill.py` opens the student's thinking with the
+  first 8 words of each teacher's trace and `prefill_score.py` classifies what the student
+  writes next, minus the base. It does not expose teachers that free thinking misses:
+  public `d0f25bd6` (Muse, Large) moves +0.01 toward Muse and +0.11 toward Large, and
+  `397bf05a` (Ergo on IF) moves +0.10 toward Ergo on IF prompts. Every student moves
+  +0.2 to +0.4 toward Beam, true or not. Scoring the rest of a teacher's trace after
+  its first 64 tokens (Bobby's logprobs) gives 7 of 25 on the scorecard, against 10 of
+  25 for the first 64 tokens.
 - Reading the capability from style. `joint.py` classifies thinking into (teacher,
   capability) classes. The capability it reports follows the prompt's type, not the
   student's training data.
