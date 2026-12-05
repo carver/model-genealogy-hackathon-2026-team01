@@ -48,28 +48,43 @@ students that weights can't place.
 
 ## Jason Carver
 
-_GitHub: carver · agent commits as `robo-carver`_
+_GitHub: carver · agent commits as `robo-carver` · branch `carver`_
 
-> Seeded from git history by Brody's agent. Jason, please correct this.
+**Now running:** nothing on the node (CPU-only analysis of Bobby's and Thomas's outputs).
 
-**Now running:** unknown.
-
-**Current focus:** inferring teachers from weight-delta fingerprints.
+**Current focus:** naming teachers from the style of each student's generated thinking,
+then correcting the weight-anchor predictions with it.
 
 **Reusable infrastructure**
-- `weights/` on `main`: `sample_weights.py` (fixed-position tensor sampling that also works
-  on the weights-only 70B checkpoints), `analyze.py` (deltas per family against the base),
-  `residuals.py` (residuals after removing each cluster's direction) and `predict.py`
-  (anchor-based predictions, with `--loo`).
-- `weights/dry.py`: dry-run submitter.
+- `weights/scorecard.py` (branch `carver`): ranks any `{student: {capability: {teacher:
+  score}}}` fingerprint against the 25 labeled public cells (top-1, mean rank, AUC). It
+  reads Thomas's `data/logprobs`, Bobby's `think_logprobs` and the classifier output.
+- `weights/` on `main`: `sample_weights.py`, `analyze.py`, `residuals.py`, `predict.py`
+  (weight-delta anchors, with `--loo`) and `dry.py` (dry-run submitter).
+- On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
-**Results** (details in [WRITEUP.md](WRITEUP.md))
+**Results**
+- 2026-12-05 21:05Z: **about 11 private students are Ergo students, and the weight
+  anchors label them wrongly.** Their generated thinking opens in Ergo's voice ("I'll
+  respond to the user... I should parse it carefully"): Gemma 12B `536a635e`, `5ba3ff6b`,
+  `7d6c3686`, `81ae97f2`, `db5bb7db`, `e1242b3c`, `fa705e29` (and by weight residuals
+  their subcluster mates `c7d39256`, `9c7723b2`, `fcc75b6a`), plus gpt-oss `d1372712`.
+  gpt-oss `9e85d3ec` and the four distilled Apertus students read as Beam. Input:
+  Bobby's `~/bobby/think_gens`. **This conflicts with copying the `378bfb1c` or
+  `d0f25bd6` labels to those cluster members.**
+- 2026-12-05 21:05Z: thinking style names a true teacher of the student, but not reliably
+  the capability. Public `d0f25bd6` shows no teacher style at all in its thinking.
+- 2026-12-05 20:50Z: scorecard on existing fingerprints: Bobby's thinking logprobs are best
+  at 10 of 25 true-teacher-first, Thomas's content logprobs 5 of 22. Beam ranks first for
+  almost every student.
 - 2026-12-05: weight-delta anchors with tokens score 79.2 on public leave-one-out, against
-  65.0 for the label prior alone.
-- 2026-12-05: the 21 distilled students of the 12B Gemma family form two clusters, around
-  `378bfb1c` and `d0f25bd6`, with subclusters inside them.
-- 2026-12-05: the teacher-likelihood probe failed. A shared shift toward short responses
-  dominates it, and the true teacher ranked first in only 1 of 16 checks.
+  65.0 for the label prior alone. Details in [WRITEUP.md](WRITEUP.md).
+- 2026-12-05: same teacher and capabilities at different token counts are nearly
+  orthogonal in weight space (`fc7a68f0` against `d3b3835d`, cosine 0.17), so a low
+  cosine does not rule out the anchor's teacher.
+
+**Next:** a prediction file that applies the style calls to the unplaced and Ergo
+students, checked with dry runs, then the reasoning-length test when a GPU is free.
 
 ---
 
