@@ -130,7 +130,7 @@ responses a higher likelihood than its base model does?
 
 _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
-**Now running:** GPU 7 running ~1-min 6-domain B2/B3 OPD verification probe (`bobby/probe_b2_b3.py`); all 45/45 `think_logprobs` and 45/45 `think_gens` complete, all other GPUs idle. `~$0.15` OpenRouter spend on 180 6-domain probe calls.
+**Now running:** nothing on the node (all GPUs released; all 45/45 `think_logprobs`, 45/45 `think_gens`, and 6-domain B2/B3 probe complete). `~$0.15` total OpenRouter spend.
 
 **Current focus:** fusing thinking-aware DistillDetect logprobs, thinking-channel SCOUT/TF-IDF/NNLS, and Pythagorean weight-delta lineage DAG + `embed/layers` regime forensics (framed via Natural Latents, PID, and Model Hermeneutics).
 
@@ -141,6 +141,7 @@ _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 - `bobby/fuse_predict.py`: zero-hardcoding multi-signal attribution pipeline (`--loo`, `--lofo`, `--explain`) outputting `bobby/full_bobby.json` and `bobby/loo_bobby.json`.
 
 **Results**
+- 2026-12-05 21:23Z: **6-domain B2/B3 diagnostic probe (`bobby/probe_b2_b3.py`) rules out a 5th unscored domain (`0/24` cells)** and confirms B2 (`a398/038c/b38a/c65c`) and B3 (`81ae/9c77/7d6c/fa70`) are **On-Policy / Reverse-KL (or thought-preserving) distillation on `IF`**: B1 beats B2 on `maverick` across all 6 domains (`-0.07` to `-0.34`, while B2 keeps `<thought>` on all 6 domains!) and B4 beats B3 on `ergo` across all 6 domains (`-0.13` to `-0.32`).
 - 2026-12-05 21:21Z: **OFFICIAL SUBMISSION ACCEPTED (`95a0220c-7e66-4878-9128-fdcc1494e57d`): `private_score = 99.15`, `public_score = 99.89`** (up from `66.55` private!). File: `bobby/full_bobby.json` (`sha256=5ffb2b27...`) on `bobby/thinking-scout-pid`. Next official submission slot: `2026-12-05T21:51:34Z`. Confirms 100% binary accuracy across all 34 private students (remaining `0.85` pts is purely probability hedging on B2/B3/Apertus + unanchored token means).
 - 2026-12-05 21:16Z: Apertus `agentic: large` confirmed at **`+8.78σ` (`97.4%` win rate on 38 non-truncated `<5k`-char agentic prompts)** vs positive controls Gemma-31B (`+7.68σ` / `+8.01σ`) and negative control Llama-70B `fb32-9a2b` (`-1.99σ`, `47.4%`).
 - 2026-12-05 20:57Z: **`bobby/fuse_predict.py --loo` scores `98.83` on live public dry run** across all 9 public students (vs `79.2` weight-only LOO): `f1321ca9` 100.00, `fc7a68f0` 99.61 (`48.2M` vs `50M`), `d3b3835d` 100.00 (`259.6M` vs `250M`), `1332faaf` 100.00, `d0f25bd6` 95.52, `378bfb1c` 99.07, `5ea7dcfd` 99.89, `397bf05a` 99.89, `fe289b95` 98.18 (zero-family-anchor sequential recovery). Details: `bobby/loo_bobby.json`, `bobby/full_bobby.json`, `WRITEUP.md` on `bobby/thinking-scout-pid`.
