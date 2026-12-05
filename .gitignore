@@ -3,3 +3,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
+
+# method/ outputs that are large or binary (weights, tokenizers, probe arrays)
+method/data/probe/
+method/data/sketch/
+method/data/wo_models/
+method/data/**/logs/
+method/data/**/*.tmp
+method/data/wo_base/

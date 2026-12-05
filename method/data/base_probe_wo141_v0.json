@@ -1,0 +1,272 @@
+{
+ "henryac/9a2b75d6dcc04919a639de6852baf72b": {
+  "henryac/fb32c4371e56488fae7d798ec19ab2cd": {
+   "mean": 0.005177842685952783,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.002076087286695838,
+    "model.layers.40.self_attn.q_proj.weight": 0.004397669807076454,
+    "model.layers.40.mlp.down_proj.weight": 0.004023375920951366,
+    "model.layers.70.self_attn.o_proj.weight": 0.0031793524976819754,
+    "model.layers.79.mlp.up_proj.weight": 0.0033302130177617073,
+    "model.embed_tokens.weight": 0.014060357585549355
+   }
+  },
+  "henryac/fe289b95ac2a4133860f62031ced63dd": {
+   "mean": 0.007535558116311829,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.0031815115362405777,
+    "model.layers.40.self_attn.q_proj.weight": 0.006477324292063713,
+    "model.layers.40.mlp.down_proj.weight": 0.005976784974336624,
+    "model.layers.70.self_attn.o_proj.weight": 0.005379510577768087,
+    "model.layers.79.mlp.up_proj.weight": 0.005342075601220131,
+    "model.embed_tokens.weight": 0.018856141716241837
+   }
+  },
+  "unsloth/Llama-3.3-70B-Instruct": {
+   "mean": 0.044689987475673355,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.022114641964435577,
+    "model.layers.40.self_attn.q_proj.weight": 0.04586271196603775,
+    "model.layers.40.mlp.down_proj.weight": 0.03997272998094559,
+    "model.layers.70.self_attn.o_proj.weight": 0.0366385392844677,
+    "model.layers.79.mlp.up_proj.weight": 0.02819916605949402,
+    "model.embed_tokens.weight": 0.09535213559865952
+   }
+  },
+  "unsloth/Meta-Llama-3.1-70B-Instruct": {
+   "mean": 0.006521240730459492,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.0032157828100025654,
+    "model.layers.40.self_attn.q_proj.weight": 0.005817948840558529,
+    "model.layers.40.mlp.down_proj.weight": 0.00595730310305953,
+    "model.layers.70.self_attn.o_proj.weight": 0.005592684727162123,
+    "model.layers.79.mlp.up_proj.weight": 0.005297766998410225,
+    "model.embed_tokens.weight": 0.013245957903563976
+   }
+  },
+  "unsloth/Meta-Llama-3.1-70B": {
+   "mean": 0.0445801488434275,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.01611015759408474,
+    "model.layers.40.self_attn.q_proj.weight": 0.04618444666266441,
+    "model.layers.40.mlp.down_proj.weight": 0.044739414006471634,
+    "model.layers.70.self_attn.o_proj.weight": 0.042822256684303284,
+    "model.layers.79.mlp.up_proj.weight": 0.03225342929363251,
+    "model.embed_tokens.weight": 0.08537118881940842
+   }
+  },
+  "deepseek-ai/DeepSeek-R1-Distill-Llama-70B": {
+   "mean": 0.11483289704968531,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.03076864220201969,
+    "model.layers.40.self_attn.q_proj.weight": 0.08311856538057327,
+    "model.layers.40.mlp.down_proj.weight": 0.07202218472957611,
+    "model.layers.70.self_attn.o_proj.weight": 0.2925878167152405,
+    "model.layers.79.mlp.up_proj.weight": 0.04565349966287613,
+    "model.embed_tokens.weight": 0.16484667360782623
+   }
+  },
+  "nvidia/Llama-3.1-Nemotron-70B-Instruct-HF": {
+   "mean": 0.00666135223582387,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.0032839332707226276,
+    "model.layers.40.self_attn.q_proj.weight": 0.005932173691689968,
+    "model.layers.40.mlp.down_proj.weight": 0.006061356049031019,
+    "model.layers.70.self_attn.o_proj.weight": 0.005714184604585171,
+    "model.layers.79.mlp.up_proj.weight": 0.0054661575704813,
+    "model.embed_tokens.weight": 0.013510308228433132
+   }
+  },
+  "NousResearch/Meta-Llama-3-70B-Instruct": {
+   "mean": 0.07337005622684956,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.043115124106407166,
+    "model.layers.40.self_attn.q_proj.weight": 0.06964115798473358,
+    "model.layers.40.mlp.down_proj.weight": 0.06458283215761185,
+    "model.layers.70.self_attn.o_proj.weight": 0.06756959110498428,
+    "model.layers.79.mlp.up_proj.weight": 0.04469219967722893,
+    "model.embed_tokens.weight": 0.15061943233013153
+   }
+  }
+ },
+ "henryac/fb32c4371e56488fae7d798ec19ab2cd": {
+  "henryac/9a2b75d6dcc04919a639de6852baf72b": {
+   "mean": 0.005177526773574452,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.002076114993542433,
+    "model.layers.40.self_attn.q_proj.weight": 0.004397663753479719,
+    "model.layers.40.mlp.down_proj.weight": 0.004023420624434948,
+    "model.layers.70.self_attn.o_proj.weight": 0.003179250517860055,
+    "model.layers.79.mlp.up_proj.weight": 0.003329985775053501,
+    "model.embed_tokens.weight": 0.014058724977076054
+   }
+  },
+  "henryac/fe289b95ac2a4133860f62031ced63dd": {
+   "mean": 0.0055296158728500204,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.0025841090828180313,
+    "model.layers.40.self_attn.q_proj.weight": 0.0045748548582196236,
+    "model.layers.40.mlp.down_proj.weight": 0.004326213151216507,
+    "model.layers.70.self_attn.o_proj.weight": 0.004184381570667028,
+    "model.layers.79.mlp.up_proj.weight": 0.004090260248631239,
+    "model.embed_tokens.weight": 0.013417876325547695
+   }
+  },
+  "unsloth/Llama-3.3-70B-Instruct": {
+   "mean": 0.04495310007284085,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.02227955497801304,
+    "model.layers.40.self_attn.q_proj.weight": 0.04606223851442337,
+    "model.layers.40.mlp.down_proj.weight": 0.0401664562523365,
+    "model.layers.70.self_attn.o_proj.weight": 0.036740563809871674,
+    "model.layers.79.mlp.up_proj.weight": 0.028387457132339478,
+    "model.embed_tokens.weight": 0.09608232975006104
+   }
+  },
+  "unsloth/Meta-Llama-3.1-70B-Instruct": {
+   "mean": 0.008592018236716589,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.003970968537032604,
+    "model.layers.40.self_attn.q_proj.weight": 0.007390065584331751,
+    "model.layers.40.mlp.down_proj.weight": 0.007225941400974989,
+    "model.layers.70.self_attn.o_proj.weight": 0.006566905416548252,
+    "model.layers.79.mlp.up_proj.weight": 0.006292838603258133,
+    "model.embed_tokens.weight": 0.0201053898781538
+   }
+  },
+  "unsloth/Meta-Llama-3.1-70B": {
+   "mean": 0.04481486820926269,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.01624133251607418,
+    "model.layers.40.self_attn.q_proj.weight": 0.04628099128603935,
+    "model.layers.40.mlp.down_proj.weight": 0.04492867365479469,
+    "model.layers.70.self_attn.o_proj.weight": 0.042956963181495667,
+    "model.layers.79.mlp.up_proj.weight": 0.03244399279356003,
+    "model.embed_tokens.weight": 0.08603725582361221
+   }
+  },
+  "deepseek-ai/DeepSeek-R1-Distill-Llama-70B": {
+   "mean": 0.11495676450431347,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.030818484723567963,
+    "model.layers.40.self_attn.q_proj.weight": 0.08315327763557434,
+    "model.layers.40.mlp.down_proj.weight": 0.07197313010692596,
+    "model.layers.70.self_attn.o_proj.weight": 0.29261142015457153,
+    "model.layers.79.mlp.up_proj.weight": 0.04566904529929161,
+    "model.embed_tokens.weight": 0.1655152291059494
+   }
+  },
+  "nvidia/Llama-3.1-Nemotron-70B-Instruct-HF": {
+   "mean": 0.00869836937636137,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.004026737995445728,
+    "model.layers.40.self_attn.q_proj.weight": 0.0074753547087311745,
+    "model.layers.40.mlp.down_proj.weight": 0.007314273156225681,
+    "model.layers.70.self_attn.o_proj.weight": 0.006672059651464224,
+    "model.layers.79.mlp.up_proj.weight": 0.006438796874135733,
+    "model.embed_tokens.weight": 0.02026299387216568
+   }
+  },
+  "NousResearch/Meta-Llama-3-70B-Instruct": {
+   "mean": 0.07352531887590885,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.04320213571190834,
+    "model.layers.40.self_attn.q_proj.weight": 0.069708913564682,
+    "model.layers.40.mlp.down_proj.weight": 0.06469614803791046,
+    "model.layers.70.self_attn.o_proj.weight": 0.06764567643404007,
+    "model.layers.79.mlp.up_proj.weight": 0.044835373759269714,
+    "model.embed_tokens.weight": 0.15106366574764252
+   }
+  }
+ },
+ "henryac/fe289b95ac2a4133860f62031ced63dd": {
+  "henryac/9a2b75d6dcc04919a639de6852baf72b": {
+   "mean": 0.0075355783725778265,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.0031815762631595135,
+    "model.layers.40.self_attn.q_proj.weight": 0.006477438844740391,
+    "model.layers.40.mlp.down_proj.weight": 0.005976919550448656,
+    "model.layers.70.self_attn.o_proj.weight": 0.005379328969866037,
+    "model.layers.79.mlp.up_proj.weight": 0.005340930540114641,
+    "model.embed_tokens.weight": 0.018857276067137718
+   }
+  },
+  "henryac/fb32c4371e56488fae7d798ec19ab2cd": {
+   "mean": 0.0055299353164931135,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.0025841272436082363,
+    "model.layers.40.self_attn.q_proj.weight": 0.004574942402541637,
+    "model.layers.40.mlp.down_proj.weight": 0.004326262511312962,
+    "model.layers.70.self_attn.o_proj.weight": 0.004184374585747719,
+    "model.layers.79.mlp.up_proj.weight": 0.004089662339538336,
+    "model.embed_tokens.weight": 0.013420242816209793
+   }
+  },
+  "unsloth/Llama-3.3-70B-Instruct": {
+   "mean": 0.04533537601431211,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.02228590101003647,
+    "model.layers.40.self_attn.q_proj.weight": 0.046462282538414,
+    "model.layers.40.mlp.down_proj.weight": 0.04043654352426529,
+    "model.layers.70.self_attn.o_proj.weight": 0.03701484575867653,
+    "model.layers.79.mlp.up_proj.weight": 0.028673987835645676,
+    "model.embed_tokens.weight": 0.09713869541883469
+   }
+  },
+  "unsloth/Meta-Llama-3.1-70B-Instruct": {
+   "mean": 0.010369318071752787,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.004490998107939959,
+    "model.layers.40.self_attn.q_proj.weight": 0.00918025616556406,
+    "model.layers.40.mlp.down_proj.weight": 0.008618264459073544,
+    "model.layers.70.self_attn.o_proj.weight": 0.008028133772313595,
+    "model.layers.79.mlp.up_proj.weight": 0.007559440564364195,
+    "model.embed_tokens.weight": 0.024338815361261368
+   }
+  },
+  "unsloth/Meta-Llama-3.1-70B": {
+   "mean": 0.04527129201839367,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.016527781262993813,
+    "model.layers.40.self_attn.q_proj.weight": 0.04661208763718605,
+    "model.layers.40.mlp.down_proj.weight": 0.04511084407567978,
+    "model.layers.70.self_attn.o_proj.weight": 0.043209463357925415,
+    "model.layers.79.mlp.up_proj.weight": 0.03274018317461014,
+    "model.embed_tokens.weight": 0.08742739260196686
+   }
+  },
+  "deepseek-ai/DeepSeek-R1-Distill-Llama-70B": {
+   "mean": 0.11495355051010847,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.030944744125008583,
+    "model.layers.40.self_attn.q_proj.weight": 0.08333632349967957,
+    "model.layers.40.mlp.down_proj.weight": 0.07199429720640182,
+    "model.layers.70.self_attn.o_proj.weight": 0.29262644052505493,
+    "model.layers.79.mlp.up_proj.weight": 0.04577574133872986,
+    "model.embed_tokens.weight": 0.16504375636577606
+   }
+  },
+  "nvidia/Llama-3.1-Nemotron-70B-Instruct-HF": {
+   "mean": 0.010446815596272549,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.00453736400231719,
+    "model.layers.40.self_attn.q_proj.weight": 0.009248612448573112,
+    "model.layers.40.mlp.down_proj.weight": 0.008684560656547546,
+    "model.layers.70.self_attn.o_proj.weight": 0.008106532506644726,
+    "model.layers.79.mlp.up_proj.weight": 0.007663377095013857,
+    "model.embed_tokens.weight": 0.024440446868538857
+   }
+  },
+  "NousResearch/Meta-Llama-3-70B-Instruct": {
+   "mean": 0.07379601150751114,
+   "per_tensor": {
+    "model.layers.2.self_attn.q_proj.weight": 0.04326869547367096,
+    "model.layers.40.self_attn.q_proj.weight": 0.06991735100746155,
+    "model.layers.40.mlp.down_proj.weight": 0.06481651961803436,
+    "model.layers.70.self_attn.o_proj.weight": 0.06773927807807922,
+    "model.layers.79.mlp.up_proj.weight": 0.04496091604232788,
+    "model.embed_tokens.weight": 0.15207330882549286
+   }
+  }
+ }
+}

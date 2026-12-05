@@ -1,0 +1,27 @@
+1728 jobs; previously spent $0.00
+[25/1728] large reasoning-021 ok 974 tok $0.0021 | spent $0.02
+[50/1728] large math-005 ok 1046 tok $0.0023 | spent $0.06
+[75/1728] large reasoning-018 ok 2838 tok $0.0060 | spent $0.12
+[100/1728] large IF-002 ok 2208 tok $0.0047 | spent $0.26
+[125/1728] large IF-008 ok 4084 tok $0.0086 | spent $0.39
+[150/1728] large agentic-028 ok 338 tok $0.0013 | spent $0.49
+[175/1728] beam reasoning-008 ok 133 tok $0.0002 | spent $0.55
+[200/1728] large agentic-019 ok 2206 tok $0.0047 | spent $0.57
+[225/1728] beam math-011 ok 127 tok $0.0002 | spent $0.59
+[250/1728] beam math-024 ok 431 tok $0.0006 | spent $0.62
+[275/1728] large IF-031 ok 3834 tok $0.0081 | spent $0.68
+[300/1728] beam IF-029 ok 254 tok $0.0003 | spent $0.73
+[325/1728] beam agentic-008 ok 613 tok $0.0007 | spent $0.77
+[350/1728] beam agentic-033 ok 133 tok $0.0003 | spent $0.80
+[375/1728] beam agentic-045 ok 605 tok $0.0008 | spent $0.82
+[400/1728] inkling reasoning-004 ok 320 tok $0.0004 | spent $0.84
+[425/1728] inkling reasoning-002 ok 1423 tok $0.0014 | spent $0.86
+[450/1728] inkling math-037 ok 275 tok $0.0003 | spent $0.87
+[475/1728] inkling math-044 ok 371 tok $0.0004 | spent $0.90
+[500/1728] inkling IF-018 ok 2095 tok $0.0011 | spent $0.93
+[525/1728] inkling agentic-022 ok 257 tok $0.0006 | spent $0.94
+[550/1728] muse reasoning-001 ok 432 tok $0.0020 | spent $0.97
+[575/1728] inkling IF-044 ok 1956 tok $0.0010 | spent $1.02
+[600/1728] muse reasoning-037 ok 1187 tok $0.0054 | spent $1.09
+[625/1728] muse reasoning-047 ok 1385 tok $0.0073 | spent $1.21
+[650/1728] muse math-023 ok 1908 tok $0.0082 | spent $1.32
