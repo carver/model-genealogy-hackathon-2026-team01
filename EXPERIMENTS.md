@@ -50,7 +50,8 @@ students that weights can't place.
 
 _GitHub: carver · agent commits as `robo-carver` · branch `carver`_
 
-**Now running:** nothing on the node (CPU-only analysis of Bobby's and Thomas's outputs).
+**Now running:** GPUs 0 and 1 on the node until about 21:30Z (`~/wdiff/gen_long.py`,
+uncapped thinking generation for the reasoning-length test).
 
 **Current focus:** naming teachers from the style of each student's generated thinking,
 then correcting the weight-anchor predictions with it.
@@ -64,6 +65,14 @@ then correcting the weight-anchor predictions with it.
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
 **Results**
+- 2026-12-05 21:10Z: prediction v3, `weights/full_v3.json` on branch `carver`: weight
+  twins keep their anchor's labels, `de732cc1` is the base, every other student is
+  predicted from thinking-style shares. The style rule alone scores 74.0 on a public
+  dry run (prior 65.0). Not submitted officially yet. Details: `weights/style/README.md`.
+- 2026-12-05 21:10Z: style calls for the unplaced students: gemma4 `13b7febb`/`7713b7e2`/
+  `bf24beec` Large; Apertus four Large (some Beam); gpt-oss `9e85d3ec` Beam, `d1372712`
+  Ergo; 70B `9a2b75d6` Inkling, `fb32c437` Large+Beam+Inkling. Shares for every student:
+  `weights/style/shares.json` on `carver`.
 - 2026-12-05 21:05Z: **about 11 private students are Ergo students, and the weight
   anchors label them wrongly.** Their generated thinking opens in Ergo's voice ("I'll
   respond to the user... I should parse it carefully"): Gemma 12B `536a635e`, `5ba3ff6b`,
