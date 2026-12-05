@@ -130,17 +130,19 @@ responses a higher likelihood than its base model does?
 
 _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
-**Now running:** GPU 6 finishing final 1 of 45 thinking-trace generations (`f1a05bbd`, ~2 min left); all other GPUs released. `$0` additional OpenRouter spend.
+**Now running:** GPU 7 running ~1-min 6-domain B2/B3 OPD verification probe (`bobby/probe_b2_b3.py`); all 45/45 `think_logprobs` and 45/45 `think_gens` complete, all other GPUs idle. `~$0.15` OpenRouter spend on 180 6-domain probe calls.
 
 **Current focus:** fusing thinking-aware DistillDetect logprobs, thinking-channel SCOUT/TF-IDF/NNLS, and Pythagorean weight-delta lineage DAG + `embed/layers` regime forensics (framed via Natural Latents, PID, and Model Hermeneutics).
 
 **Reusable infrastructure** (`bobby/` on branch `bobby/thinking-scout-pid`; outputs on node under `~/bobby/`)
 - `bobby/score_thinking.py` + `~/bobby/think_logprobs/`: native thinking-channel logprobs for **all 45/45 models** (43 students + `gpt-oss-20b` + `Meta-Llama-3.1-70B-Instruct`, 2,880 pairs each). **Overlaps Brody's planned NLL run on the 11 unplaced students—Brody can reuse `~/bobby/think_logprobs/` directly.**
-- `bobby/gen_thinking.py` + `~/bobby/think_gens/`: 128 greedy thinking traces/model (32/cap x 160 tok, 44/45 done, 45/45 imminent).
+- `bobby/gen_thinking.py` + `~/bobby/think_gens/`: 128 greedy thinking traces/model (32/cap x 160 tok, **all 45/45 done**).
 - `bobby/scout.py`, `bobby/scout_eval.py` + `~/bobby/scout_all.json`: PoS 3/4/5-gram SCOUT Z-scores, lexical TF-IDF posteriors, and NNLS mixture weights on thinking traces.
 - `bobby/fuse_predict.py`: zero-hardcoding multi-signal attribution pipeline (`--loo`, `--lofo`, `--explain`) outputting `bobby/full_bobby.json` and `bobby/loo_bobby.json`.
 
 **Results**
+- 2026-12-05 21:21Z: **OFFICIAL SUBMISSION ACCEPTED (`95a0220c-7e66-4878-9128-fdcc1494e57d`): `private_score = 99.15`, `public_score = 99.89`** (up from `66.55` private!). File: `bobby/full_bobby.json` (`sha256=5ffb2b27...`) on `bobby/thinking-scout-pid`. Next official submission slot: `2026-12-05T21:51:34Z`. Confirms 100% binary accuracy across all 34 private students (remaining `0.85` pts is purely probability hedging on B2/B3/Apertus + unanchored token means).
+- 2026-12-05 21:16Z: Apertus `agentic: large` confirmed at **`+8.78σ` (`97.4%` win rate on 38 non-truncated `<5k`-char agentic prompts)** vs positive controls Gemma-31B (`+7.68σ` / `+8.01σ`) and negative control Llama-70B `fb32-9a2b` (`-1.99σ`, `47.4%`).
 - 2026-12-05 20:57Z: **`bobby/fuse_predict.py --loo` scores `98.83` on live public dry run** across all 9 public students (vs `79.2` weight-only LOO): `f1321ca9` 100.00, `fc7a68f0` 99.61 (`48.2M` vs `50M`), `d3b3835d` 100.00 (`259.6M` vs `250M`), `1332faaf` 100.00, `d0f25bd6` 95.52, `378bfb1c` 99.07, `5ea7dcfd` 99.89, `397bf05a` 99.89, `fe289b95` 98.18 (zero-family-anchor sequential recovery). Details: `bobby/loo_bobby.json`, `bobby/full_bobby.json`, `WRITEUP.md` on `bobby/thinking-scout-pid`.
 - 2026-12-05 20:55Z: full 43-student forecast `bobby/full_bobby.json` (not submitted officially yet; public subset dry run `99.89`). Key refinements over style-only calls: `gpt-oss` `d1372712` is **Stage 2 (`math:beam + IF:ergo`)** via Pythagorean law (`cos=0.675`, `RMS_ratio=0.683`); `70B` `fb32c437` is **Stage 2 (`IF:inkling + math:large`)** (`cos=0.833/0.860`); **Apertus** `9bce->7bfc->6276->f4d6` is a single pure-`large` dose ramp (`r=+0.80` vs Gemma-31B RL0 `large`, SCOUT `IF:large` `Z=-0.97`, TF-IDF `0.48` matching `fc7a68f0`); **Gemma-31B** `13b7/7713/bf24` is `~104M large` + RL0/1/2 (`RMS ~ sqrt(M)`, SCOUT `IF:large` `Z=-1.00`, TF-IDF `0.53`).
 - 2026-12-05 20:43Z: **`embed/layers` ratio** (`||dW_embed||/||dW_layers||`) separates Off-Policy SFT (`0.75–2.4`), On-Policy/Reverse-KL Distillation (`0.46–0.59`), and RL (`0.23–0.33`), resolving Gemma-12B's exact 5-branch tree in both A1 (`c6777ca8` root, no secondary `IF`) and A2 (`7bb2dbb1` root): B1 SFT `IF:maverick` (`378b/d0f2`), B2 OPD `IF:maverick` (`a398/038c`, `b38a/c65c`), B3 OPD `IF:ergo` (`81ae/9c77/7d6c`, `fa70`), B4 SFT `IF:ergo` (`5ba3/c7d3/536a`, `e124/db5b/fcc7`).
