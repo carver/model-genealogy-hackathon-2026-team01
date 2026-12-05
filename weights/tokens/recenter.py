@@ -5,7 +5,9 @@ million tokens (measured with public dry runs, see README.md). A nominal amount 
 100 sits on its bucket's upper edge, so an estimate of 100 with the default variance of
 625 puts half its mass in the wrong bucket.
 
-Usage: python recenter.py IN.json OUT.json [--skip MEAN ...]
+Usage: python recenter.py IN.json OUT.json [--skip MEAN ...] [--keep ID_PREFIX ...]
+
+--skip leaves estimates with that exact mean alone; --keep leaves a whole student alone.
 """
 
 import json
@@ -23,9 +25,11 @@ def bucket_centre(tokens: float) -> float:
     raise ValueError(f"{tokens} is outside the measured buckets")
 
 
-def recentre(pred: dict, skip: set[float]) -> dict:
+def recentre(pred: dict, skip: set[float], keep: tuple[str, ...] = ()) -> dict:
     out = json.loads(json.dumps(pred))
-    for student in out.values():
+    for sid, student in out.items():
+        if sid.split("/")[-1].startswith(keep) and keep:
+            continue
         for cell in student.values():
             for teacher, value in cell.items():
                 if isinstance(value, dict) and value["mean"] not in skip:
@@ -35,7 +39,16 @@ def recentre(pred: dict, skip: set[float]) -> dict:
 
 if __name__ == "__main__":
     src, dst, *rest = sys.argv[1:]
-    skip = {float(x) for x in rest[1:]} if rest[:1] == ["--skip"] else set()
+    skip: set[float] = set()
+    keep: list[str] = []
+    target = None
+    for arg in rest:
+        if arg in ("--skip", "--keep"):
+            target = arg
+        elif target == "--skip":
+            skip.add(float(arg))
+        else:
+            keep.append(arg)
     with open(dst, "w") as f:
-        json.dump(recentre(json.load(open(src)), skip), f, indent=2)
+        json.dump(recentre(json.load(open(src)), skip, tuple(keep)), f, indent=2)
         f.write("\n")

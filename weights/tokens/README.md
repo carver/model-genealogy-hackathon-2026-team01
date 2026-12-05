@@ -24,4 +24,11 @@ the twelve cells at 103.6 (Gemma 31B `13b7febb`, `7713b7e2`, `bf24beec`), which 
 to the 100 edge and are left for a separate test. Its nine public students score 100.0000
 on a dry run.
 
+`full_bucketB.json` is the same rewrite applied to Bobby's later official file
+(`bobby/full_bobby_apertus_tok.json`, sha256 bd9cd180..., private 99.3100). It supersedes
+`full_bucketA.json`. The four distilled Apertus students keep Bobby's estimates (50, 100,
+250 and 250 with the default variance), because their buckets are not confirmed: their
+weight-change sizes give dose ratios of 1 : 1.76 : 3.83, short of 1 : 2 : 5. Its nine
+public students also score 100.0000 on a dry run.
+
 The script and files are exploratory and unreviewed.
