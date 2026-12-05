@@ -183,6 +183,40 @@ _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
 ---
 
+## Julia Els
+
+_git user.name: `Julia Els` · dataset on `main` (`julia/divergence/probes_all.jsonl`); No-Ref work from branch `bobby/julia-noref`_
+
+**Now running:** GPU 0 from 23:35Z: `noref_julia.internal_probe` Step 1 (logit_lens, perturb, spectral) on 3 public Gemma-12B students. OpenRouter spend so far about $5.
+
+**Current focus:** a teacher probe dataset with full reasoning traces and native tool
+calls, and a likelihood scorer with per-family references.
+
+**Reusable infrastructure**
+- `julia/divergence/probes_all.jsonl`: 166 probes (40 per capability + 6 identity), 8
+  teachers × 2 samples, with full `reasoning` and structured `tool_calls`. Overlaps
+  Thomas's `data/teacher_responses.jsonl`.
+- `julia/divergence/score_students.py`: reference-based NLL scorer with each family's own
+  chat template, sibling-median and per-family reference baselines. Same idea as
+  Thomas's `probe/` (reported as failed); not run on GPU.
+- `julia/student_arch.json`: model_type per student.
+
+**Results**
+- 2026-12-05 19:14Z: official safe entry (global smoothed priors), private 66.45.
+- 2026-12-05 20:45Z: **official submission** `julia/entry_family_prior.json` (family
+  priors), private 72.56. This was submitted without the AskUserQuestion procedure in
+  CLAUDE.md, because the rules had not been read yet. It started a 30-minute cooldown.
+- 2026-12-05: family-conditional label priors score 78.8 on public leave-one-out (global
+  priors 68.4). Superseded by the weight anchors (79.2).
+- 2026-12-05: text-only teacher ID on held-out prompts: reasoning 0.72, math 0.70,
+  agentic 0.31, IF 0.26 (chance 0.12). Details: `julia/README.md`.
+
+**Next:** coordinate with Thomas on the likelihood probe before any GPU run.
+
+---
+
+---
+
 <!-- Template: copy this to add yourself.
 
 ## Your Name
