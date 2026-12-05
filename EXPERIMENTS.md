@@ -50,9 +50,7 @@ students that weights can't place.
 
 _GitHub: carver · agent commits as `robo-carver` · branch `carver`_
 
-**Now running:** GPU 5 only, 23:25Z until about 23:50Z (`~/jc_julia`: Bobby's scorer on Julia's
-probes, gpt-oss then Gemma 31B). My GPU 7 run was killed at about 23:20Z when another job
-started on that GPU; GPUs 3, 4 and 7 are released.
+**Now running:** nothing on the node (GPUs 5 and 6 released at 23:35Z).
 
 **Current focus:** naming teachers from the style of each student's generated thinking,
 then correcting the weight-anchor predictions with it.
@@ -66,6 +64,19 @@ then correcting the weight-anchor predictions with it.
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
 **Results**
+- 2026-12-05 23:35Z: Bobby's scorer on Julia's 160 probes (`~/jc_julia/logprobs`, 41 models,
+  no Llama 70B): every added-teacher call replicates (Ergo and Maverick branches in Gemma
+  12B, gpt-oss stages, Gemma 31B all Large). Her probes cannot tell which capability:
+  they rank reasoning above IF for Ergo even on gpt-oss `d1372712`, where the key says IF.
+  `fuse_predict.py` unchanged misses the Maverick stage of public `378bfb1c` on her 40 IF
+  prompts, so its thresholds need the 80-prompt set.
+- 2026-12-05 23:30Z: what a mistake costs one student, from dry runs: wrong or missing
+  teacher about 19.8 points, wrong capability cell about 2.6, wrong token bucket at most
+  0.4. The private score is the mean over four families of the family's mean student
+  score, so the 0.69 still missing is about three teacher-sized errors among the 24
+  private Gemma students; neither probe set shows where. `llama405` is not an allowed
+  teacher for any student. `weights/tokens/full_bucketB.json` on `carver` is Bobby's
+  99.31 file with the bucket fix (public dry run 100.0000, not submitted).
 - 2026-12-05 22:40Z: **token amounts are scored by bucket**: (25, 50], (50, 100],
   (100, 200], (200, 400] million, upper edge included. An estimate with variance 1
   inside the right bucket scores 100; the exact nominal amount with the default variance
