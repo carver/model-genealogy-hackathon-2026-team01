@@ -160,7 +160,7 @@ responses a higher likelihood than its base model does?
 
 _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
-**Now running:** nothing on the node (GPU 0 released at 23:28Z after No-Ref Step 1 sanity check). `~$0.15` total OpenRouter spend.
+**Now running:** GPU 0 from 23:38Z (~4 min): scoring 3 disjoint-architecture Earth reference models (`Qwen/Qwen3-8B`, `allenai/OLMo-2-1124-7B-Instruct`, `microsoft/phi-4`) via `bobby/score_earth.py`. `~$0.15` total OpenRouter spend.
 
 **Current focus:** fusing thinking-aware DistillDetect logprobs, thinking-channel SCOUT/TF-IDF/NNLS, and Pythagorean weight-delta lineage DAG + `embed/layers` regime forensics (framed via Natural Latents, PID, and Model Hermeneutics).
 
