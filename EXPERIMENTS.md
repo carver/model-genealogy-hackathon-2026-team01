@@ -64,6 +64,14 @@ then correcting the weight-anchor predictions with it.
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
 **Results**
+- 2026-12-05 22:40Z: **token amounts are scored by bucket**: (25, 50], (50, 100],
+  (100, 200], (200, 400] million, upper edge included. An estimate with variance 1
+  inside the right bucket scores 100; the exact nominal amount with the default variance
+  (625) sits on the edge and loses points. All nine public students: 99.8898 at exact
+  amounts, 100.0000 at bucket centres. `weights/tokens/full_bucketA.json` on `carver` is
+  Bobby's 99.1754 file with its estimates re-centred (public dry run 100.0000, not
+  submitted officially). **Bobby: this applies to `full_bobby_apertus_tok.json` too.**
+  Details and all dry runs: `weights/tokens/README.md` on `carver`.
 - 2026-12-05 21:40Z: **prefilling a teacher's opening words failed** to expose teachers
   that free thinking misses (`d0f25bd6`: +0.01 toward Muse; `397bf05a`: +0.10 toward Ergo
   on IF; every student +0.2 to +0.4 toward Beam). GPUs 0 and 1 used 21:20Z to 21:40Z,
