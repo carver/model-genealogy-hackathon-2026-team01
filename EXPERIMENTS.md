@@ -50,7 +50,8 @@ students that weights can't place.
 
 _GitHub: carver · agent commits as `robo-carver` · branch `carver`_
 
-**Now running:** nothing on the node (GPUs 0 and 1 released at 21:08Z).
+**Now running:** GPUs 2 to 7 on the node from 23:10Z until about 23:50Z (`~/jc_julia/launch.sh`:
+Bobby's scorer, unchanged, on Julia's 160 probes for all 45 models). GPUs 0 and 1 are free.
 
 **Current focus:** naming teachers from the style of each student's generated thinking,
 then correcting the weight-anchor predictions with it.
