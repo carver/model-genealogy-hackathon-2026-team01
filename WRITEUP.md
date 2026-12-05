@@ -128,17 +128,17 @@ The empirical phenomena we uncovered connect directly to formal frameworks from 
 - **Quantitative Proxies for Hermeneutic Faithfulness:** In **Model Hermeneutics**, a distilled open-weight substitute $S$ is used to make white-box claims about a closed-weight target $T$, where *hermeneutic faithfulness* depends on the distillation policy $\mathcal{D}$ and token budget $M$. Our forensics yield three measurable transfer laws:
   1. *Channel localization:* Teacher signal lives predominantly in the reasoning channel (`content`-only 5-fold CV `32.8%` vs thinking-channel `95.0%` on `IF`), matching the hermeneutics observation that full-reasoning distillation preserves substantially higher fidelity than answer-only distillation.
   2. *Token scaling:* Within a single-teacher SFT family (Gemma 31B), weight-delta RMS scales as $\text{RMS}(M) \propto \sqrt{M}$ (`50M` $\to 0.00666$, `~104M` $\to 0.00977$, `250M` $\to 0.01528$).
-  3. *Forward-KL vs. Reverse-KL regime fingerprint:* The ratio $\rho = \|\delta_{\text{embed}}\|/\|\delta_{\text{layers}}\|$ cleanly separates Off-Policy SFT ($\rho \approx 0.75\text{--}2.4$, forward-KL, overwriting `<thought>` habits on `IF` for non-reasoning `maverick`), On-Policy / Reverse-KL Distillation ($\rho \approx 0.46\text{--}0.59$, preserving student rollout structure while transferring teacher preferences), and Post-SFT RL ($\rho \approx 0.23\text{--}0.33$).
+  3. *Forward-KL vs. Reverse-KL regime fingerprint:* The ratio $\rho = \|\delta_{\text{embed}}\|/\|\delta_{\text{layers}}\|$ cleanly separates Off-Policy SFT ($\rho \approx 0.75\text{--}2.4$, forward-KL, overwriting `<thought>` habits on `IF` for non-reasoning `maverick`), On-Policy / Reverse-KL Distillation ($\rho \approx 0.46\text{--}0.59$, preserving student rollout structure while transferring teacher preferences), and Post-SFT RL ($\rho \approx 0.23\text{--}0.33$). A targeted 6-domain diagnostic probe (`bobby/probe_b2_b3.py`, 30 prompts across `verifiable_IF`, `open_IF`, `casual_chat`, `creative`, `coding`, `safety_nuance`) confirmed this mechanism directly: Off-Policy SFT (`B1`/`B4`) assigns higher forward-KL logprob to teacher outputs on **24/24** domain-cluster cells (`B2 - B1` $\in [-0.34, -0.07]$, `B3 - B4` $\in [-0.32, -0.13]$) while `B2` preserves `<thought>` across all 6 domains (`B1` drops `<thought>` on `verifiable_IF`, `creative`, and `safety_nuance`).
 
-### 5. Brier-optimal token-forecast gating & strict LOO dry-run results
+### 5. Brier-optimal token-forecast gating & results
 Dry-run probes on `d3b3835d` show that emitting `{"mean": M}` implicitly sets $p=1.0$ (gaining at most `+1.27` pts if $M$ is within $\pm 30\%$, while costing `-48.7` pts on a false positive, with `variance` giving no additional gain). We therefore emit `{"mean": M}` only when posterior $p \ge 0.95$ and $M$ is tightly anchored; otherwise we emit calibrated probabilities.
 
-| Prediction (strict Leave-One-Student-Out on all 9 public students) | Public score |
-| --- | --- |
-| All zero | 50.0 |
-| Label-frequency prior only | 65.0 |
-| Weight-delta anchors (`weights/predict.py --loo`) | 79.2 |
-| **Multi-signal DAG + Thinking DistillDetect + SCOUT (`bobby/fuse_predict.py --loo`)** | **98.83** |
+| Prediction | Public score | Private score |
+| --- | ---: | ---: |
+| All zero (dry run) | 50.0 | — |
+| Label-frequency prior only (dry run) | 65.0 | — |
+| Weight-delta anchors (`weights/predict.py --loo` / `full_v2.json`) | 79.2 (LOO) / 99.90 | 66.55 |
+| **Multi-signal DAG + Thinking DistillDetect + SCOUT (`bobby/fuse_predict.py`)** | **98.83 (LOO) / 99.89** | **99.15** |
 
 Per-student strict LOO scores: `f1321ca9` 100.00, `fc7a68f0` 99.61 (`48.2M` vs `50M`), `d3b3835d` 100.00 (`259.6M` vs `250M`), `1332faaf` 100.00, `d0f25bd6` 95.52, `378bfb1c` 99.07, `5ea7dcfd` 99.89, `397bf05a` 99.89, `fe289b95` 98.18 (zero-family-anchor sequential stage recovery).
 
