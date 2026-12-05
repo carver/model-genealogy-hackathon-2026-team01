@@ -87,20 +87,72 @@ Weak spots:
 - A partial match copies all four capabilities from the anchor, though it
   probably shares only some.
 
+## Multi-signal extension (`bobby/`): Thinking-Aware DistillDetect + SCOUT + Causal Lineage DAG
+
+To resolve every weak spot of the weight-only baseline—unlabeled families (Apertus), cross-run clusters (Gemma 31B 100M), sequential multi-stage partial matches (gpt-oss, Llama-70B), and Gemma-12B secondary-teacher swaps—we fuse three independent forensic signals with zero hardcoded private student IDs (`bobby/fuse_predict.py`):
+
+### 1. Why the initial likelihood probe failed, and the thinking-channel fix
+Inspection of the teacher responses revealed that 6 of 9 teachers (`large`, `beam`, `inkling`, `muse`, `ergo`, `nemotron`) place 1,000–6,000 characters inside their reasoning/thinking channel (`large` even has 0 median `content` characters on `IF` and `agentic`), whereas 3 (`maverick`, `large3`, `llama405`) emit content only. Scoring `content` with `enable_thinking=False` collapsed teacher separability (`32.8%` 5-fold CV on `IF` content vs `95.0%` on `reasoning`).
+
+`bobby/score_thinking.py` scores all 43 students + 2 external bases across all 2,880 `(prompt, teacher)` pairs inside each family's native thinking channel:
+- Gemma 4 (12B / 31B): `enable_thinking=True` with `<|channel>thought\n{reasoning}\n<channel|>{content}`
+- Apertus 1.5: `enable_thinking=True` with `<|inner_prefix|>{reasoning}<|inner_suffix|>{content}`
+- gpt-oss-20b: `<|channel|>analysis<|message|>{reasoning}<|end|><|start|>assistant<|channel|>final<|message|>{content}`
+- Llama-3.1-70B: `<think>\n{reasoning}\n</think>\n{content}`
+
+Within any family, raw `student - base` logprobs are dominated by a shared non-reasoning$\to$CoT shift (a shared natural latent of structured chain-of-thought). Taking **exact stage differences, anchor-relative contrasts, and pure-SFT dose derivatives** cancels 100% of this shared shift, raising paired per-prompt discrimination between `d0f25bd6` and `378bfb1c` to **99% (`reasoning`, $t=+13.3$), 100% (`math`, $t=+18.2$), 100% (`IF`, $t=+20.3$), and 91% (`agentic`, $t=+13.1$)**.
+
+### 2. Thinking-channel SCOUT (PoS $n$-grams), TF-IDF, and NNLS unmixing
+`bobby/gen_thinking.py` elicits 128 greedy thinking traces (32/capability $\times$ 160 tokens) per model, and `bobby/scout_eval.py` extracts three generation-based signals:
+- **SCOUT** (contrast-filtered PoS 3/4/5-gram $Z$-scores),
+- **Lexical TF-IDF** teacher posterior probabilities, and
+- **Non-negative least squares (NNLS)** teacher mixture weights.
+
+We observed a fundamental complementarity: free-text generations are **recency-biased** (dominated by the final SFT stage in sequential curricula), whereas thinking-aware `DistillDetect` logprobs are **memory-preserving** (retaining earlier stages).
+
+### 3. Pythagorean causal lineage DAG & `embed/layers` training-regime forensics
+Using `weights/` sampled tensors (plus auto-detecting Apertus's multimodal base `de732cc1`, which retains 806 tensors including vision layers vs 518 language-only tensors in the 4 distilled checkpoints), we recover the exact causal training DAG from two geometric laws:
+- **Pythagorean ancestor test:** If checkpoint $B$ starts from $A$ with an orthogonal update $\delta_{A\to B} \perp \Delta W_A$, then $\cos(\Delta W_A, \Delta W_B) \equiv \|\Delta W_A\|/\|\Delta W_B\|$ and $\cos(\Delta W_A, \delta_{A\to B}) \approx 0$ (whereas siblings sharing a root have $\cos(\Delta W_A, \delta_{A\to B}) \approx -0.6$).
+  - **gpt-oss-20b** obeys this law to $\pm 0.002$ across all 5 checkpoints: `base` $\to$ `9e85d3ec` (`math: beam 100M`) $\to$ `d1372712` (`+ IF: ergo 96.2M`) $\to$ `5ea7dcfd` (`+ agentic: large 100M`) $\to$ `397bf05a` (RL1) $\to$ `4664657d` (RL2).
+  - **Llama-3.1-70B** forms a 3-stage chain: `base` $\to$ `9a2b75d6` (`IF: inkling 100M`) $\to$ `fb32c437` (`+ math: large 100M`) $\to$ `fe289b95` (`+ reasoning: beam 100M`).
+  - **Apertus 1.5** has $\cos(\Delta W_A, \Delta W_B) > \|\Delta W_A\|/\|\Delta W_B\| + 0.12$ across `9bce30de` $\to$ `7bfc4833` $\to$ `62760775` (continued same-recipe SFT) followed by RL twin `f4d6b90b` ($\cos=0.9987$). Its pure-SFT dose derivative (`62760775 - 9bce30de`) correlates at $r=+0.80$ (`think_mean`) with Gemma-31B's pure-`large` RL0 ramp (`f1a05bbd - fc7a68f0`), and its thinking-channel SCOUT/TF-IDF profile matches `fc7a68f0` (`IF: large` $Z=-0.97$ vs $-0.93$, TF-IDF `0.48` vs `0.48`).
+  - **Gemma 31B** obeys $\text{RMS}(M) \approx 0.00097\sqrt{M}$: `fc7a68f0` (50M `large`), `13b7febb -> 7713b7e2 -> bf24beec` (~104M `large` + RL0/1/2, SCOUT `IF: large` $Z=-1.00$, TF-IDF `0.53`), and `f1a05bbd -> d3b3835d -> 379dbc2a` (250M `large` + RL0/1/2).
+- **`embed/layers` regime ratio** ($\rho = \|\delta_{\text{embed}}\|/\|\delta_{\text{layers}}\|$): cleanly separates **Off-Policy SFT** ($\rho \approx 0.75\text{--}2.4$), **On-Policy / Reverse-KL Distillation (OPD)** ($\rho \approx 0.46\text{--}0.59$), and **Post-SFT RL** ($\rho \approx 0.23\text{--}0.33$). In Gemma 12B, both macro-clusters (`A1` rooted at `c6777ca8`, `A2` rooted at `7bb2dbb1`, neither having a secondary `IF` teacher) branch symmetrically into 4 Stage-2 arms: Off-Policy SFT `IF: maverick` (`378bfb1c`/`d0f25bd6`, $\rho \approx 0.88$), OPD `IF: maverick` (`a39835e0`/`b38a459a`, $\rho \approx 0.48$, preserving thinking on `IF`), OPD `IF: ergo` (`81ae97f2`/`fa705e29`, $\rho \approx 0.57$), and Off-Policy SFT `IF: ergo` (`5ba3ff6b`/`e1242b3c`, $\rho \approx 0.77$), each followed by 0–2 RL checkpoints ($\rho \approx 0.23$).
+
+### 4. Formalism: Natural Latents, PID, and Model Hermeneutics
+
+The empirical phenomena we uncovered connect directly to formal frameworks from Agent Foundations and Model Hermeneutics:
+
+- **Redundancy vs. Unique Information (Natural Latents & PID):** Moving any non-reasoning base model $B$ to a reasoning-distilled student $S$ induces a large shared predictive shift $\beta_{\text{fam},c,t}^{\text{SFT-null}}$ across all reasoning teachers (which caused naive `student - base` logprob probes to rank `beam` first on nearly every student). In Wentworth & Lorell's **Natural Latents** formalism, $\Lambda_{\text{CoT}}$ ("structured chain-of-thought reasoning") acts as a low-entropy shared latent mediating all reasoning teachers $T_1, \dots, T_6$. In **Williams–Beer Partial Information Decomposition (PID)**, naive log-likelihood lift conflates **Redundant information** $R(S; \{T_j\})$ carried through $\Lambda_{\text{CoT}}$ with **Unique information** $U(S; T_k \setminus T_{-k})$ specific to teacher $T_k$. Conditioning on $\Lambda_{\text{CoT}}$—via exact stage differencing ($S_k - S_{k-1}$), anchor-relative contrasts ($S - A_{\text{pub}}$), and pure-SFT dose derivatives ($\partial \ell / \partial \sqrt{M}$)—projects orthogonal to the redundant CoT manifold and isolates $U(S; T^* \setminus T_{-T^*})$.
+- **Factored Parameter Subspaces & Recency vs. Memory Asymmetry:** Sequential multi-target curricula (`gpt-oss`: `math:beam` $\to$ `IF:ergo` $\to$ `agentic:large`; `Llama-70B`: `IF:inkling` $\to$ `math:large` $\to$ `reasoning:beam`) occupy approximately orthogonal parameter subspaces ($\cos(\Delta W_A, \Delta W_B) = \|\Delta W_A\|/\|\Delta W_B\| \pm 0.002$). Crucially, free-text generation (SCOUT / TF-IDF) exhibits strong **recency bias** (dominated by the final SFT stage), whereas teacher-forced likelihood (`DistillDetect`) is **memory-preserving**, retaining all earlier teachers in likelihood space even after greedy decoding adopts the latest teacher's voice.
+- **Quantitative Proxies for Hermeneutic Faithfulness:** In **Model Hermeneutics**, a distilled open-weight substitute $S$ is used to make white-box claims about a closed-weight target $T$, where *hermeneutic faithfulness* depends on the distillation policy $\mathcal{D}$ and token budget $M$. Our forensics yield three measurable transfer laws:
+  1. *Channel localization:* Teacher signal lives predominantly in the reasoning channel (`content`-only 5-fold CV `32.8%` vs thinking-channel `95.0%` on `IF`), matching the hermeneutics observation that full-reasoning distillation preserves substantially higher fidelity than answer-only distillation.
+  2. *Token scaling:* Within a single-teacher SFT family (Gemma 31B), weight-delta RMS scales as $\text{RMS}(M) \propto \sqrt{M}$ (`50M` $\to 0.00666$, `~104M` $\to 0.00977$, `250M` $\to 0.01528$).
+  3. *Forward-KL vs. Reverse-KL regime fingerprint:* The ratio $\rho = \|\delta_{\text{embed}}\|/\|\delta_{\text{layers}}\|$ cleanly separates Off-Policy SFT ($\rho \approx 0.75\text{--}2.4$, forward-KL, overwriting `<thought>` habits on `IF` for non-reasoning `maverick`), On-Policy / Reverse-KL Distillation ($\rho \approx 0.46\text{--}0.59$, preserving student rollout structure while transferring teacher preferences), and Post-SFT RL ($\rho \approx 0.23\text{--}0.33$).
+
+### 5. Brier-optimal token-forecast gating & strict LOO dry-run results
+Dry-run probes on `d3b3835d` show that emitting `{"mean": M}` implicitly sets $p=1.0$ (gaining at most `+1.27` pts if $M$ is within $\pm 30\%$, while costing `-48.7` pts on a false positive, with `variance` giving no additional gain). We therefore emit `{"mean": M}` only when posterior $p \ge 0.95$ and $M$ is tightly anchored; otherwise we emit calibrated probabilities.
+
+| Prediction (strict Leave-One-Student-Out on all 9 public students) | Public score |
+| --- | --- |
+| All zero | 50.0 |
+| Label-frequency prior only | 65.0 |
+| Weight-delta anchors (`weights/predict.py --loo`) | 79.2 |
+| **Multi-signal DAG + Thinking DistillDetect + SCOUT (`bobby/fuse_predict.py --loo`)** | **98.83** |
+
+Per-student strict LOO scores: `f1321ca9` 100.00, `fc7a68f0` 99.61 (`48.2M` vs `50M`), `d3b3835d` 100.00 (`259.6M` vs `250M`), `1332faaf` 100.00, `d0f25bd6` 95.52, `378bfb1c` 99.07, `5ea7dcfd` 99.89, `397bf05a` 99.89, `fe289b95` 98.18 (zero-family-anchor sequential stage recovery).
+
 ## Reproduce
 
 - Node: 8x H100 80GB, the hackathon's shared Hugging Face cache
   (`HF_HUB_CACHE=/var/cache/genealogy-hackathon/hub`), the starter's locked
   environment.
-- `python weights/sample_weights.py $HF_HUB_CACHE samples henryac/<id>` for
+- Weight sampling: `python weights/sample_weights.py $HF_HUB_CACHE samples henryac/<id>` for
   each manifest student, plus `openai/gpt-oss-20b` and
-  `unsloth/Meta-Llama-3.1-70B-Instruct` from a writable cache. About 3 seconds
-  per 12B model from page cache, about 2 minutes for a 70B model from disk, on CPU.
-- `python weights/analyze.py` and `python weights/residuals.py` in the folder
-  holding `samples/` and `challenge.json` (the live manifest).
-- `python weights/predict.py full.json --tokens --rescos rescos.json`.
-  `weights/full_v2.json` is the current prediction for all 43 students.
-- `TEAM_API_KEY=... python weights/dry.py loo.json` for a dry run.
-- Seeds: tensor sample positions come from SHA-256 of the tensor name. No other
-  randomness.
-- Cost: no OpenRouter calls for the weight method. Under an hour of CPU.
+  `unsloth/Meta-Llama-3.1-70B-Instruct`, then `python weights/analyze.py`.
+- Thinking-aware DistillDetect: `python bobby/score_thinking.py <model_ids...>` (45 models $\times$ 2,880 pairs; `$0` extra OpenRouter cost by reusing `teacher_responses.jsonl`).
+- Thinking-channel SCOUT + TF-IDF + NNLS: `python bobby/gen_thinking.py <model_ids...>` followed by `python bobby/scout_eval.py --mode reasoning --gen-dir think_gens --out scout_all.json`.
+- Multi-signal fusion & calibration:
+  - Strict LOO dry run: `python bobby/fuse_predict.py bobby/loo_bobby.json --loo --explain`
+  - Full 43-student forecast: `python bobby/fuse_predict.py bobby/full_bobby.json --explain`
+- Cost: `$0` additional OpenRouter spend (`~$9.17` total team OpenRouter spend).

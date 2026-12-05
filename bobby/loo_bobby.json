@@ -1,0 +1,127 @@
+{
+  "henryac/f1321ca9de0140ae86ae18a27c821e39": {},
+  "henryac/fc7a68f0c333419bad1899a077b74179": {
+    "reasoning": {
+      "large": {
+        "mean": 48.2
+      }
+    },
+    "math": {
+      "large": {
+        "mean": 48.2
+      }
+    },
+    "IF": {
+      "large": {
+        "mean": 48.2
+      }
+    },
+    "agentic": {
+      "large": {
+        "mean": 48.2
+      }
+    }
+  },
+  "henryac/d3b3835d3dc148b9a89afae76e9b559a": {
+    "reasoning": {
+      "large": {
+        "mean": 259.6
+      }
+    },
+    "math": {
+      "large": {
+        "mean": 259.6
+      }
+    },
+    "IF": {
+      "large": {
+        "mean": 259.6
+      }
+    },
+    "agentic": {
+      "large": {
+        "mean": 259.6
+      }
+    }
+  },
+  "henryac/1332faafd21c4f19a6ed208fd74dd9dd": {},
+  "henryac/d0f25bd646a345d3823c4b1b238c7103": {
+    "reasoning": {
+      "muse": 0.9
+    },
+    "math": {
+      "large": 0.9
+    },
+    "IF": {
+      "muse": 0.9,
+      "maverick": {
+        "mean": 100.0
+      }
+    },
+    "agentic": {
+      "large": 0.9
+    }
+  },
+  "henryac/378bfb1c096146f58c5224584dffc505": {
+    "reasoning": {
+      "beam": 0.9
+    },
+    "math": {
+      "beam": 0.9
+    },
+    "IF": {
+      "inkling": 0.9,
+      "maverick": {
+        "mean": 100.0
+      }
+    },
+    "agentic": {
+      "inkling": 0.9
+    }
+  },
+  "henryac/5ea7dcfd35dc4b9d82f3d8a801486928": {
+    "math": {
+      "beam": {
+        "mean": 100.0
+      }
+    },
+    "IF": {
+      "ergo": {
+        "mean": 96.2
+      }
+    },
+    "agentic": {
+      "large": {
+        "mean": 100.0
+      }
+    }
+  },
+  "henryac/397bf05a05d141c2a3460640ebe2f226": {
+    "math": {
+      "beam": {
+        "mean": 100.0
+      }
+    },
+    "IF": {
+      "ergo": {
+        "mean": 96.2
+      }
+    },
+    "agentic": {
+      "large": {
+        "mean": 100.0
+      }
+    }
+  },
+  "henryac/fe289b95ac2a4133860f62031ced63dd": {
+    "reasoning": {
+      "beam": 0.82
+    },
+    "math": {
+      "large": 0.82
+    },
+    "IF": {
+      "inkling": 0.82
+    }
+  }
+}
