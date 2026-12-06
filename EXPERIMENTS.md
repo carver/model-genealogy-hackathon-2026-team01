@@ -180,7 +180,7 @@ responses a higher likelihood than its base model does?
 
 _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
-**Now running:** GPUs 0–7 from 00:50Z (~4 min left): finishing `microsoft/phi-4` (GPUs 0–2, 6/9 done) + adding 3rd non-thinking Earth arch `Qwen/Qwen2.5-7B-Instruct` (GPUs 3–7) to 9-teacher OOS Earth Rosetta Stone (`OLMo-2` alone hit **80.98 LOO** / **78.59 LOFO** on `?dry_run=true`!). `~$0.15` total OpenRouter spend.
+**Now running:** nothing on the node (GPUs 0–7 released at 01:13Z; 3-arch 9-teacher OOS Earth Rosetta Stone complete: `OLMo-2-7B`, `Phi-4-14B`, `Qwen2.5-7B` + `Qwen3-8B`). `~$0.15` total OpenRouter spend.
 
 **Current focus:** fusing thinking-aware DistillDetect logprobs, thinking-channel SCOUT/TF-IDF/NNLS, and Pythagorean weight-delta lineage DAG + `embed/layers` regime forensics (framed via Natural Latents, PID, and Model Hermeneutics).
 
