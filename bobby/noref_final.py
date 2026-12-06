@@ -8,8 +8,8 @@ Strictly compliant with Henry's No-Ref / Alien-Model Prize Track rules:
   pretrain, or organization overlap with Gemma-4, Apertus, gpt-oss, Llama-3.1, or any of the
   9 candidate teachers):
     1. 3-Arch Non-Thinking Earth Rosetta Stone NNLS (OLMo-2 + Phi-4 + Qwen2.5, 2-fold OOS)
-       + Zero-Student Cross-Earth Noise-Floor Z calibration (4-arch).
-    2. Zero-Student Balanced-Earth Capability Energy Normalization (`se_bn_rel`), normalizing
+       + Zero-Student Cross-Earth Noise-Floor Z calibration (4-arch R6 + 3-arch NR3).
+    2. Zero-Student Balanced-Earth Capability Energy Normalization (`se_bnorm`), normalizing
        each capability's total Rosetta NNLS energy by balanced Earth models' per-cap scale so
        undistilled capabilities (e.g., gpt-oss reasoning, Llama-70B agentic) drop cleanly.
     3. 3-Arch OOS Earth-Balanced ICL Calibration (`-(icl_s0(S) - icl_s0(Earth_bal))`)
@@ -17,9 +17,10 @@ Strictly compliant with Henry's No-Ref / Alien-Model Prize Track rules:
     4. 2D Earth Distillation Dose (`Qwen3 bal60 - Qwen3_0`), separating 3/3 undistilled bases
        from 40/40 distilled models with zero overlap.
     5. Teacher-Only Thinking-Prefix (1,3)-gram Classifier + isolated SCOUT PoS Z-score
-       + `<thought>`-drop / NR3 Rosetta conjunction.
-- Fits an ultra-parsimonious 10-feature architecture-agnostic calibrator directly on the
-  competition's Teacher-Max + Cell squared-error objective (strictly verified via LOO & LOFO).
+       + `<thought>`-drop & 3.0-sigma Zero-Student Cross-Earth NR3 Noise Floor (`z_nr3 >= 3.0`,
+       recovering both SFT and Reverse-KL OPD non-reasoning teachers without hardcoding).
+    6. Guarded single-teacher sharpening (Julia's all-4-caps rule guarded by `z_earth`
+       agreement in >= 3/4 capabilities and zero NR3 hits).
 """
 import argparse
 import hashlib
@@ -143,7 +144,7 @@ def load_earth_resources():
     bal60_q = load_lp(ED / "Qwen__Qwen3-8B__bal60.jsonl")
     bal60_o = load_lp(ED / "allenai__OLMo-2-1124-7B-Instruct__bal60.jsonl")
 
-    # 1. Zero-student Cross-Earth Noise Floor (4-arch)
+    # 1. Zero-student Cross-Earth R6 Noise Floor (4-arch)
     nf_raw = {c: {t: [] for t in R6} for c in CAPS}
     for c in CAPS:
         cand = sorted({pid for (pid, t), r in E0[ARCHS_ALL4[0]].items() if r["capability"] == c and t in R6})
@@ -176,7 +177,32 @@ def load_earth_resources():
                         nf_raw[c][t].append(wm[ti])
     nf = {c: {t: float(np.mean(nf_raw[c][t]) + np.std(nf_raw[c][t]) + 0.015) for t in R6} for c in CAPS}
 
-    # 2. Zero-student Balanced-Earth Capability Energy Scale
+    # 2. Zero-student Cross-Earth NR3 Noise Floor (3-arch, evaluating all 9 synthetic Earth teachers)
+    nf_nr3_raw = {c: {t: [] for t in NR3} for c in CAPS}
+    for c in CAPS:
+        cand = sorted({pid for (pid, t), r in E0[ARCHS_NONTHINK[0]].items() if r["capability"] == c and t in NR3})
+        pids = [
+            p for p in cand
+            if all(all((p, t) in E0[a] and all((p, t) in Et[a][tr] for tr in ALL9) for a in ARCHS_NONTHINK) for t in NR3)
+        ]
+
+        def bm_nr(d):
+            M = np.array([[d[(p, t)]["full_mean"] for t in NR3] for p in pids], dtype=np.float64)
+            return (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+
+        e0_nr = {a: bm_nr(E0[a]) for a in ARCHS_NONTHINK}
+        X_nr = {a: np.column_stack([e0_nr[a]] + [bm_nr(Et[a][tr]) - e0_nr[a] for tr in NR3]) for a in ARCHS_NONTHINK}
+        for a_tgt in ARCHS_NONTHINK:
+            others = [a for a in ARCHS_NONTHINK if a != a_tgt]
+            for tr in ALL9:
+                ym = bm_nr(Et[a_tgt][tr])
+                wm = np.mean([nnls(X_nr[a_ref], ym)[0][1:] for a_ref in others], axis=0)
+                for ti, t in enumerate(NR3):
+                    if t != tr:
+                        nf_nr3_raw[c][t].append(wm[ti])
+    nf_nr3 = {c: {t: float(np.max(nf_nr3_raw[c][t]) + 0.05) for t in NR3} for c in CAPS}
+
+    # 3. Zero-student Balanced-Earth Capability Energy Scale
     bal_cap_scale = {c: [] for c in CAPS}
     for bal_arch, blp in [("Qwen__Qwen3-8B", bal60_q), ("allenai__OLMo-2-1124-7B-Instruct", bal60_o)]:
         for c in CAPS:
@@ -210,7 +236,7 @@ def load_earth_resources():
             bal_cap_scale[c].append(float(np.mean(ws)))
     bal_cap_scale = {c: float(np.mean(v)) for c, v in bal_cap_scale.items()}
 
-    # 3. 3-Arch OOS Earth-Balanced ICL offset
+    # 4. 3-Arch OOS Earth-Balanced ICL offset
     e_icl_paths = sorted(EICL_DIR.glob("*__bal_icl.jsonl"))
     e_icl_tm = [load_icl_means(p, "think_mean") for p in e_icl_paths]
     earth_icl = {c: {t: float(np.mean([e[c][t] for e in e_icl_tm])) for t in ALL9} for c in CAPS}
@@ -220,6 +246,7 @@ def load_earth_resources():
         "Et": Et,
         "bal60_q": bal60_q,
         "nf": nf,
+        "nf_nr3": nf_nr3,
         "bal_cap_scale": bal_cap_scale,
         "earth_icl": earth_icl,
     }
@@ -346,6 +373,7 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
     ens4 = {c: {t: float(np.mean([ros_r6[a][c][t] for a in ARCHS_ALL4])) for t in R6} for c in CAPS}
     z_earth = {c: {t: ens4[c][t] / earth["nf"][c][t] for t in R6} for c in CAPS}
     ens_nr3 = {c: {t: float(np.mean([ros_nr3[a][c][t] for a in ARCHS_NONTHINK])) for t in NR3} for c in CAPS}
+    z_nr3 = {c: {t: ens_nr3[c][t] / earth["nf_nr3"][c][t] for t in NR3} for c in CAPS}
     se_bnorm = {c: float(sum(ens3[c].values())) / earth["bal_cap_scale"][c] for c in CAPS}
 
     return {
@@ -359,6 +387,7 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
         "z_earth": z_earth,
         "se_bnorm": se_bnorm,
         "ens_nr3": ens_nr3,
+        "z_nr3": z_nr3,
         "icl_s0": icl_s0,
         "icl_cal": icl_cal,
         "scout_z": sc_s["scout_z"],
@@ -378,7 +407,6 @@ def r6_features(f: dict, cap: str, t: str, mode: str = "full") -> np.ndarray:
     tp = float(f["tp_prob"][cap][t])
 
     if mode == "pure_alien":
-        # ZERO Earth models! Pure single-student ICL + SCOUT + teacher-only TF-IDF/prefix.
         ir_m = iraw - max(-f["icl_s0"][cap][x] for x in R6 if x != t)
         ir_cr = iraw - float(np.mean([-f["icl_s0"][c2][t] for c2 in CAPS if c2 != cap]))
         return np.array([iraw, ir_z, ir_m, ir_cr, sz, tf, tp], dtype=np.float64)
@@ -393,23 +421,36 @@ def r6_features(f: dict, cap: str, t: str, mode: str = "full") -> np.ndarray:
     if mode == "rosetta_only":
         return np.array([sh, sh_m, sh_cr, sh64, ze, se_bn], dtype=np.float64)
 
-    # Full winning 10-feature Earth-Calibrated Alien-Model vector (`both_sebn`)
     ic = f["icl_cal"][cap][t]
     return np.array([sh, sh_m, sh_cr, sh64, ze, ir_z, ic, sz, tp, se_bn], dtype=np.float64)
 
 
-def nr3_hit_flag(f: dict, cap: str, t: str, mode: str = "full") -> float:
-    if t not in NR_ALLOWED:
-        return 0.0
-    drop = f["thought_drop"][cap]
-    tf_excess = max(0.0, float(f["tfidf_prob"][cap][t]) - 0.12)
-    if mode == "pure_alien":
-        return 1.0 if (drop > 0.08 and tf_excess > 0.05) else 0.0
-    rw = f["ens_nr3"][cap][t]
-    rm = max(0.0, rw - max(f["ens_nr3"][cap][x] for x in NR3 if x != t))
-    rc = max(0.0, rw - float(np.mean([f["ens_nr3"][c2][t] for c2 in CAPS if c2 != cap])))
-    is_max_cap = rw >= max(f["ens_nr3"][c2][t] for c2 in CAPS) - 1e-9
-    return 1.0 if (rm > 0.25 and (drop > 0.05 or (is_max_cap and rc > 0.15 and tf_excess > 0.05))) else 0.0
+def nr3_probs(f: dict, mode: str = "full", zmax_th: float = 3.0) -> dict:
+    """Strictly isolated NR3 detection: SFT (<thought>-drop) + 3-sigma Cross-Earth Noise Floor (OPD)."""
+    out = {c: {t: 0.0 for t in NR_ALLOWED} for c in CAPS}
+    for t in NR_ALLOWED:
+        for c in CAPS:
+            drop = f["thought_drop"][c]
+            tf_excess = max(0.0, float(f["tfidf_prob"][c][t]) - 0.12)
+            if mode == "pure_alien":
+                if drop > 0.08 and tf_excess > 0.05:
+                    out[c][t] = 0.92
+                continue
+            rw = f["ens_nr3"][c][t]
+            rm = max(0.0, rw - max(f["ens_nr3"][c][x] for x in NR3 if x != t))
+            rc = max(0.0, rw - float(np.mean([f["ens_nr3"][c2][t] for c2 in CAPS if c2 != c])))
+            is_max_cap = rw >= max(f["ens_nr3"][c2][t] for c2 in CAPS) - 1e-9
+            if rm > 0.25 and (drop > 0.05 or (is_max_cap and rc > 0.15 and tf_excess > 0.05)):
+                out[c][t] = 0.92
+        if mode != "pure_alien" and zmax_th is not None:
+            # Zero-student 3-sigma cross-Earth NR3 noise floor (detects OPD without <thought>-drop!)
+            zmax = max(f["z_nr3"][c][t] for c in CAPS)
+            c_star = max(CAPS, key=lambda c: f["ens_nr3"][c][t])
+            rw = f["ens_nr3"][c_star][t]
+            rm = rw - max(f["ens_nr3"][c_star][x] for x in NR3 if x != t)
+            if zmax >= zmax_th and rw > 0.35 and rm > 0.25:
+                out[c_star][t] = max(out[c_star][t], 0.85)
+    return out
 
 
 def fit_r6_comp(train_ids: list, feats: dict, reg: float = 5.0, mode: str = "full"):
@@ -443,7 +484,16 @@ def fit_r6_comp(train_ids: list, feats: dict, reg: float = 5.0, mode: str = "ful
     return res.x[:D], float(res.x[D]), mu, sd
 
 
-def predict_split(train_ids: list, test_ids: list, feats: dict, reg: float = 5.0, min_p: float = 0.06, mode: str = "full"):
+def predict_split(
+    train_ids: list,
+    test_ids: list,
+    feats: dict,
+    reg: float = 5.0,
+    min_p: float = 0.06,
+    mode: str = "full",
+    use_julia_ze3: bool = True,
+    nr3_zmax_th: float = 3.0,
+):
     w, b, mu, sd = fit_r6_comp(train_ids, feats, reg=reg, mode=mode)
 
     if mode == "pure_alien":
@@ -463,17 +513,33 @@ def predict_split(train_ids: list, test_ids: list, feats: dict, reg: float = 5.0
         if is_base_fn(f):
             preds[sid] = {}
             continue
+        raw_p = {
+            cap: {
+                t: float(1.0 / (1.0 + np.exp(-np.clip(np.dot((r6_features(f, cap, t, mode=mode) - mu) / sd, w) + b, -25, 25))))
+                for t in R6
+            }
+            for cap in CAPS
+        }
+        nr3_p = nr3_probs(f, mode=mode, zmax_th=nr3_zmax_th)
+        has_nr3 = any(nr3_p[c][t] > 0.0 for c in CAPS for t in NR_ALLOWED)
+
+        # Guarded Julia single-teacher sharpening (strictly within-student, guarded by z_earth >= 3/4 + no NR3)
+        if use_julia_ze3 and mode != "pure_alien" and not has_nr3:
+            top_p = [max(R6, key=lambda t: raw_p[c][t]) for c in CAPS]
+            top_ze = [max(R6, key=lambda t: f["z_earth"][c][t]) for c in CAPS]
+            if len(set(top_p)) == 1 and sum(x == top_p[0] for x in top_ze) >= 3:
+                preds[sid] = {c: {top_p[0]: 0.98} for c in CAPS}
+                continue
+
         out_s = {}
         for cap in CAPS:
             cap_d = {}
             for t in R6:
-                x = (r6_features(f, cap, t, mode=mode) - mu) / sd
-                p = float(1.0 / (1.0 + np.exp(-np.clip(np.dot(x, w) + b, -25, 25))))
-                if p >= min_p:
-                    cap_d[t] = round(min(0.99, p), 4)
+                if raw_p[cap][t] >= min_p:
+                    cap_d[t] = round(min(0.99, raw_p[cap][t]), 4)
             for t in NR_ALLOWED:
-                if nr3_hit_flag(f, cap, t, mode=mode) > 0.5:
-                    cap_d[t] = 0.92
+                if nr3_p[cap][t] > 0.0:
+                    cap_d[t] = nr3_p[cap][t]
             if cap_d:
                 out_s[cap] = cap_d
         preds[sid] = out_s
@@ -485,7 +551,9 @@ def main():
     ap.add_argument("--mode", choices=["full", "rosetta_only", "pure_alien"], default="full")
     ap.add_argument("--reg", type=float, default=5.0)
     ap.add_argument("--min-p", type=float, default=0.06)
-    ap.add_argument("--out-prefix", type=str, default="noref_bobby")
+    ap.add_argument("--no-julia-ze3", action="store_true")
+    ap.add_argument("--nr3-zmax-th", type=float, default=3.0)
+    ap.add_argument("--out-prefix", type=str, default="noref_bobby_v2")
     args = ap.parse_args()
 
     earth = load_earth_resources()
@@ -496,15 +564,18 @@ def main():
     feats = {mid: extract_student(mid, earth, scout_all, tp_clf) for mid in all43_ids}
     print(f"Extracted strictly isolated features for all {len(feats)} students (mode={args.mode}).", flush=True)
 
+    kw = dict(reg=args.reg, min_p=args.min_p, mode=args.mode, use_julia_ze3=not args.no_julia_ze3, nr3_zmax_th=args.nr3_zmax_th)
     loo, lofo = {}, {}
     for sid in pub_ids:
-        loo.update(predict_split([x for x in pub_ids if x != sid], [sid], feats, reg=args.reg, min_p=args.min_p, mode=args.mode))
+        loo.update(predict_split([x for x in pub_ids if x != sid], [sid], feats, **kw))
         fam = PUBLIC_FAMILIES_EVAL_ONLY[sid]
-        lofo.update(predict_split([x for x in pub_ids if PUBLIC_FAMILIES_EVAL_ONLY[x] != fam], [sid], feats, reg=args.reg, min_p=args.min_p, mode=args.mode))
-    full43 = predict_split(pub_ids, all43_ids, feats, reg=args.reg, min_p=args.min_p, mode=args.mode)
+        lofo.update(predict_split([x for x in pub_ids if PUBLIC_FAMILIES_EVAL_ONLY[x] != fam], [sid], feats, **kw))
+    full43 = predict_split(pub_ids, all43_ids, feats, **kw)
 
     bases = [s for s, v in full43.items() if v == {}]
+    nr3_hits = [(s[-8:], c, t, v) for s, d in full43.items() for c, cd in d.items() for t, v in cd.items() if t in NR_ALLOWED]
     print(f"Predicted undistilled bases ({len(bases)}): {[b[-8:] for b in bases]}", flush=True)
+    print(f"Predicted NR3 hits ({len(nr3_hits)}): {nr3_hits}", flush=True)
 
     for suffix, obj in [("loo", loo), ("lofo", lofo), ("full43", full43)]:
         p = BOBBY_DIR / f"{args.out_prefix}_{suffix}.json"
