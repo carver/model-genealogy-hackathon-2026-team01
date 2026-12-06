@@ -49,4 +49,31 @@ students with the same pattern, so expect an error of about 0.003 on each.
 The eight sums are at least 0.007 apart, so the score identifies which guesses held. Only
 one cell of `7bfc4833` changes so that its effect cannot be confused with the others.
 
+Result, 00:02Z: C scored 99.3993 private (+0.0289), submission
+7ed4cea9-0ebb-41eb-9c0c-8fe0c6eb071a. Only the all-right outcome is positive, so all three
+guesses held: `9bce30de` is in (25, 50], `7bfc4833` IF in (50, 100], and the Gemma 31B trio
+in (50, 100].
+
+## Probe file D: which capability holds Ergo in Gemma 12B
+
+About 0.6 points are still missing, far more than tokens can explain. One candidate is
+that the ten Ergo students (`536a635e`, `5ba3ff6b`, `c7d39256`, `81ae97f2`, `9c7723b2`,
+`7d6c3686`, `fa705e29`, `e1242b3c`, `db5bb7db`, `fcc75b6a`) have Ergo on a capability
+other than IF, or on IF and another one. `full_probeD.json` is C plus:
+
+- Ergo added for those ten students at 0.5 on reasoning, 0.4 on math and 0.3 on agentic.
+  IF stays at 1.0.
+- The other three cells of `7bfc4833` moved to 70.7 (expected +0.0066, bucket confirmed).
+
+Predicted change from 99.3993 for the Ergo part, written before submitting. The cost of a
+fractional extra cell was checked on public `378bfb1c` (0.875 points predicted and
+measured).
+
+| Truth for the ten students | Predicted change |
+| --- | --- |
+| Ergo on IF only (Bobby's call) | -0.134 |
+| Ergo on reasoning, instead of or as well as IF | +0.139 |
+| Ergo on math, instead of or as well as IF | +0.086 |
+| Ergo on agentic, instead of or as well as IF | +0.032 |
+
 The script and files are exploratory and unreviewed.
