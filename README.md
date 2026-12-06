@@ -96,7 +96,7 @@ bin/build-paper --final  # paper/paper.pdf, only when every check passes
 
 `paperkit/` is a copy of the build from [llm-toolbox](https://github.com/carver/llm-toolbox) (`lib/paperkit`, copied with `build-paper vendor`).
 Change it there, not here: a build warns of each file edited in this copy.
-One edit is ours so far: `bin/build-paper` runs with `--no-project`, so a build installs only paperkit's four small dependencies, never this repo's torch environment.
+`paper/paper.toml` sets `project_env = false`, so a build installs only paperkit's four small dependencies, never this repo's torch environment.
 A data source in `paper/data/` therefore reads result files and can't import `genealogy`'s dependencies.
 
 ## Development
