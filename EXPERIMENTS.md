@@ -180,7 +180,7 @@ responses a higher likelihood than its base model does?
 
 _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
-**Now running:** nothing on the node (GPUs 0–7 released at 01:13Z; 3-arch 9-teacher OOS Earth Rosetta Stone complete: `OLMo-2-7B`, `Phi-4-14B`, `Qwen2.5-7B` + `Qwen3-8B`). `~$0.15` total OpenRouter spend.
+**Now running:** GPUs 0–2 from 01:25Z (~3–4 min): OOS balanced-distillation Earth ICL calibration (`bobby/earth_icl.py`) on 3 disjoint Earth models (`Qwen3-8B`, `OLMo-2-7B`, `Qwen2.5-7B`; GPUs 3–7 remain free). `~$0.15` total OpenRouter spend.
 
 **Current focus:** fusing thinking-aware DistillDetect logprobs, thinking-channel SCOUT/TF-IDF/NNLS, and Pythagorean weight-delta lineage DAG + `embed/layers` regime forensics (framed via Natural Latents, PID, and Model Hermeneutics).
 
