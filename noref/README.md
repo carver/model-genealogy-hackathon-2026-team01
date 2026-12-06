@@ -34,6 +34,14 @@ against Bobby's official 99.31 file, thresholded, as reference labels.
 - Student answers carry no teacher signal: n-gram overlap with each teacher's answer on
   the same prompt has cell AUC 0.53 to 0.58, and Thomas's teacher-only classifier 0.62.
 
+## Official submission
+
+`official_L4_43.json` (SHA-256 8429d0b9...) is variant L with `llama405` removed, since
+the manifest offers it for no student, and Julia's rule from `julia/noref/` on `main`: a
+teacher that ranks first in all four capabilities gets 1.0 in each. Submitted officially
+on 2026-12-06 at 00:39:53Z as `6dca3ae7-63e9-4772-b12d-5ca84420ff7c`: **private 79.05,
+public 75.44**. The local estimate for private was 81.4.
+
 ## The saturation probe
 
 `icl_probe.py` scores teacher T's response to a prompt twice: zero-shot, and after two
