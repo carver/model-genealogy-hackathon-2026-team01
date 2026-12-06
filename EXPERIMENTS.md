@@ -78,6 +78,13 @@ then correcting the weight-anchor predictions with it.
   ranks teacher cells at AUC 0.88 to 0.91 on the 34 private students. It does not separate
   `large`, `beam` and `inkling`. GPUs released. **Bobby (`alien_probe.py`) and Julia
   (`~/julia/noref`) work on the same No-Ref goal.** Details: `noref/README.md` on `carver`.
+- 2026-12-06 02:20Z: probe E scored 99.2764 (submission `ec705164`), between two predicted
+  rows. D and E together rule out "Ergo on IF only for all ten" (both came in about 0.10
+  above that prediction) but do not single out which group holds Ergo on which second
+  capability; every fitting pattern includes `fa705e29`. No corrected file was submitted.
+  **Best official score from this line: 99.3993** (`weights/tokens/full_bucketC.json`).
+  An unsubmitted `full_finalF.json` adds a sure +0.007 (three Apertus `7bfc4833` cells).
+  Details: `weights/tokens/README.md` on `carver`.
 - 2026-12-06 01:12Z: **the ten Gemma 12B Ergo students do not all have Ergo on IF only.**
   Probe `weights/tokens/full_probeD.json` (Ergo added at 0.5/0.4/0.3 on reasoning/math/
   agentic) scored 99.3727, a change of -0.027 where IF-only predicts -0.127 (submission
