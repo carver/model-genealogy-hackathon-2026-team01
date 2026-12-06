@@ -1,7 +1,7 @@
 # No-Ref / Alien-Model Prize Track Writeup — Team 01 ("Earth Rosetta Stone")
 
 > **Prize Track Entry:** This submission enters the **$500 No-Ref / Isolated-Checkpoint Prize Track** (strictly zero cross-student comparisons and zero same-architecture/same-pretrain reference models).
-> **Official Submission ID:** _(pending official submission of `bobby/noref_bobby.json`, SHA-256 `0519689871fdf48ca87a19dbe14d37e4b607914d2139fbae5bf12156329b8fbc`)_
+> **Official Submission ID:** `051c81b9-70b1-463f-a2c5-a2b203982c40` (`submitted_at: 2026-12-06T01:47:42Z`, file `bobby/noref_bobby.json`, SHA-256 `0519689871fdf48ca87a19dbe14d37e4b607914d2139fbae5bf12156329b8fbc`) — **Official Private Score: `83.5968` | Official Public Score: `84.4102`** (strict Live LOO `83.18`, zero-same-architecture Live LOFO `82.71`).
 
 ---
 
