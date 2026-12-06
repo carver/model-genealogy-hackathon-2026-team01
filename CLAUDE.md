@@ -108,6 +108,13 @@ git push origin HEAD:main
 - This rule is the authorization to commit and push `EXPERIMENTS.md` updates. It does not
   cover pushing anything else to `main`.
 
+## The paper
+
+The paper is `paper/paper.typ`; build it with `bin/build-paper` (README.md, "The paper"). Write
+one sentence per line there, and act on the build's warning when a line holds two sentences or
+a sentence is wrapped across lines: teammates edit the same paragraphs, and git merges by line.
+Build in a worktree of your own, not in a checkout a teammate's `build-paper watch` runs in.
+
 ## Keys
 
 Read `TEAM_API_KEY` from the environment and set `GENEALOGY_SERVER_URL=https://llmgenealogy.com`.

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# build-paper, from this repo's copy of paperkit (paperkit/README.md): builds paper/paper.typ.
+# Written by llm-toolbox's `build-paper vendor`; `build-paper vendor --check` there lists
+# where this copy differs from the toolbox's, and `build-paper vendor` updates it.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# No __pycache__ in the project, which --final would find uncommitted
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" exec uv run -q \
+  --with-requirements "$root/paperkit/requirements.txt" python -P -m paperkit "$@"

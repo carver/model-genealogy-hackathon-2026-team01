@@ -78,6 +78,25 @@ response raises `HTTPError` with status 429 and a `Retry-After` header. To retry
 an official request safely after a connection error, pass the same
 `idempotency_key` to both attempts.
 
+## The paper
+
+The paper is [paper/paper.typ](paper/paper.typ), written in [Typst](https://typst.app/docs/).
+Build it with uv alone:
+
+```sh
+bin/build-paper          # the draft: paper/build/DRAFT-paper.pdf, and a list of problems and warnings
+bin/build-paper watch    # rebuild the draft on each save
+bin/build-paper --final  # paper/paper.pdf, only when every check passes
+```
+
+[paperkit/README.md](paperkit/README.md) says how to write it. Two rules matter for working on it together:
+
+- **One sentence per line.** Git merges line by line, so two people can then edit one paragraph without a conflict. The build warns of a line that holds two sentences, and of a sentence wrapped across lines.
+- **No number typed by hand.** A data source in `paper/data/` computes each number, table and figure from our results, and the text cites it by key (`#n("weights.public.score")`).
+
+`paperkit/` is a copy of the build from [llm-toolbox](https://github.com/carver/llm-toolbox) (`lib/paperkit`, copied with `build-paper vendor`).
+Change it there, not here: a build warns of each file edited in this copy.
+
 ## Development
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and set up

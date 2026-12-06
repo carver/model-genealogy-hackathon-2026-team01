@@ -21,6 +21,11 @@ dev = [
 
 [tool.ruff]
 line-length = 88
+# paperkit/ is a copy of llm-toolbox's lib/paperkit (`build-paper vendor`), kept as it is there
+extend-exclude = ["paperkit"]
+
+[tool.ty.src]
+exclude = ["paperkit"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

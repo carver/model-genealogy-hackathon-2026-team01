@@ -1,0 +1,26 @@
+{
+ "files": {
+  "bin/build-paper": "4f99a2443ac0167d2c33dc4d1b5a76f66219da6d924f9b2185cbbd3330e67f6a",
+  "paperkit/README.md": "ccca8f9d4f38becc40227860f638f1d0921c0ceac88d47b6f9287358ac6361c4",
+  "paperkit/__init__.py": "c60a63acc073e2df8dc2fafff3d577c2398f1369f4a043ddb17e25c485e1b780",
+  "paperkit/__main__.py": "0a63c8c6f49fea230cd9eff1c7fedda5932a722f3ccb0e78984946a476e55bd1",
+  "paperkit/atomic.py": "ef4224895a04a449f1fa420a0ffba9b967799ebaa6be771b6adbbccdfa2b296b",
+  "paperkit/build.py": "9a9e06c99d7e37407d1bae18e45be2cc2e1e5dbc92773f0ef86aad728cfcda7a",
+  "paperkit/checks.py": "e58584354a7bce0cd0afee1916feb19d76ab7a567895cb01da68277a5547ad25",
+  "paperkit/config.py": "69b9d45dd30645de13d28466f283ed6c77614382d2655f23e1c3ad2219ac82c9",
+  "paperkit/data.py": "507a7644edcff65609ee0e9e903a76f139d7daa73ff38dceb4ce3a87db208031",
+  "paperkit/figures.py": "ff728ff23c6fe664d75b48b0d4d8072b5c7692a27b0ee375a16d2c2859e17ed1",
+  "paperkit/fit.py": "932204fb19b3031fabe2a7d01d1a9cae985da969014979294e5568ab0ee973a0",
+  "paperkit/git.py": "146c55da28b98411464a858db78a1d8e3f07019f693723964d5502e9511fe4ce",
+  "paperkit/ledger.py": "bcd60378ca07e2a06f1410dfe617448f5ac2db4ddb64fd83baee533b30ea95a5",
+  "paperkit/lib.typ": "1c6294016ecbe75baa5495611f06611ee45e7b520fcb7be1f282974ec5c67eac",
+  "paperkit/lookup.py": "a05e1458ca0b6594121c248f96d5bb8401cd627403468bc318e01d8a780405a5",
+  "paperkit/prose.py": "22551be842e9f2e7c1c6b75df4d618d946cfec158e9632fe8c735c144b68b545",
+  "paperkit/requirements.txt": "c9a02fab4cc7843d025cec747d5a6c42bc3335a25e7819bcad5f246f3d3a6c3b",
+  "paperkit/template.typ": "cd2c53e209abbfbaceebcb046d396d15b9dddc959ff21c2bb57ba0ec487aee56",
+  "paperkit/typeset.py": "4d80a1d03ef9613efc93c03f4e35cecf0d1f8e73c931442aa25b205254a2de5a",
+  "paperkit/vendor.py": "1c6d1dd4855c7e2edf6c4143a9a8d79d50e74d5e2d5d5e2abb1f03e2c3ea232a",
+  "paperkit/watch.py": "4ea75f96c63836d21cec40e3d3a11e282583c650e0d8803d99297da66bba9ee6"
+ },
+ "from": "llm-toolbox d1ce6d2"
+}
