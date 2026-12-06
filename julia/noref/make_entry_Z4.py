@@ -2,10 +2,10 @@
 
 Usage: python3 make_entry_Z4.py pred_Z.json manifest.json out.json
 
-pred_Z.json is noref/pred_Z.json on branch carver (each student scored alone, fixed rule).
-One added rule, using only the student's own scores: if the same teacher ranks first in
-all four capabilities, set that teacher to 1.0 in every capability and drop the others.
-Every other student keeps Z's probabilities unchanged (zero cells omitted).
+pred_Z.json is noref/pred_Z.json on branch carver (each student scored alone, fixed
+rule). One added rule, using only the student's own scores: if the same teacher ranks
+first in all four capabilities, set that teacher to 1.0 in every capability and drop the
+others. Every other student keeps Z's probabilities unchanged (zero cells omitted).
 """
 
 import collections
@@ -16,7 +16,9 @@ CAPS = ["reasoning", "math", "IF", "agentic"]
 
 
 def rule(x):
-    tops = [max(x[c], key=x[c].get) for c in CAPS if x.get(c) and max(x[c].values()) > 0]
+    tops = [
+        max(x[c], key=x[c].get) for c in CAPS if x.get(c) and max(x[c].values()) > 0
+    ]
     if tops:
         teacher, n = collections.Counter(tops).most_common(1)[0]
         if n == 4:
