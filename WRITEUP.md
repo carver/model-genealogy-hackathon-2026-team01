@@ -4,6 +4,10 @@ Team members: Jason Carver, Thomas Redfern, Brody McNutt, Robert Faber, Julia El
 
 **We included writeups for two methods, the best score and the reference free**
 
+For additional slop writeups with nice visuals see:
+1. [This PDF](https://github.com/carver/model-genealogy-hackathon-2026-team01/blob/main/WRITEUP_OUTLINE.pdf)
+2. [This artifact](https://claude.ai/artifact/1WprLa3Mzsrkgwf7TfCy4Z)
+
 # No-reference approach
 
 One way to tell whether a candidate teacher was used to distill a child model is to score that teacher's responses with the child, taking the child's mean log-probability per token of the teacher's text. We pick the teacher the child predicts best. This gets some signal but isn't perfect.
