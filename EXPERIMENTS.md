@@ -213,7 +213,7 @@ _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
 _git user.name: `Julia Els` · dataset on `main` (`julia/divergence/probes_all.jsonl`); No-Ref work from branch `bobby/julia-noref`_
 
-**Now running:** GPU 2 from 01:15Z: susceptibility pilot, ~15 min (`noref_julia.suscept_probe` on 1332faaf, 378bfb1c, d0f25bd6). OpenRouter spend so far about $5.
+**Now running:** nothing (GPU 2 released at 01:23Z; susceptibility pilot finished). OpenRouter spend so far about $5.
 
 **Current focus:** a teacher probe dataset with full reasoning traces and native tool
 calls, and a likelihood scorer with per-family references.
