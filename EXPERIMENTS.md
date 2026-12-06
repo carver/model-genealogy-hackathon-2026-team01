@@ -224,6 +224,7 @@ calls, and a likelihood scorer with per-family references.
 - `julia/student_arch.json`: model_type per student.
 
 **Results**
+- 2026-12-06 00:24Z: No-Ref Step 1 (`noref_julia.internal_probe`, logit_lens/perturb/spectral) on 1332faaf, 378bfb1c, d0f25bd6. Top-1 teacher hits, 8 cells, chance ~1.3: best `pmi_z_mean` 4/8; z_mean/z_min20/margin 3-4/8 but hits are mostly `large` on d0f25bd6, and the untrained base also ranks large/nemotron first, so likely bias; perturb and kl_to_final 0-3/8. Weak signal on n=2. Raw JSON: node `~/julia_noref/`.
 - 2026-12-05 19:14Z: official safe entry (global smoothed priors), private 66.45.
 - 2026-12-05 20:45Z: **official submission** `julia/entry_family_prior.json` (family
   priors), private 72.56. This was submitted without the AskUserQuestion procedure in
