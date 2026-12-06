@@ -1,0 +1,132 @@
+
+{
+  "henryac/f1321ca9de0140ae86ae18a27c821e39": {},
+  "henryac/fc7a68f0c333419bad1899a077b74179": {
+    "reasoning": {
+      "large": 0.98
+    },
+    "math": {
+      "large": 0.98
+    },
+    "IF": {
+      "large": 0.98
+    },
+    "agentic": {
+      "large": 0.98
+    }
+  },
+  "henryac/d3b3835d3dc148b9a89afae76e9b559a": {
+    "reasoning": {
+      "large": 0.98
+    },
+    "math": {
+      "large": 0.98
+    },
+    "IF": {
+      "large": 0.98
+    },
+    "agentic": {
+      "large": 0.98
+    }
+  },
+  "henryac/1332faafd21c4f19a6ed208fd74dd9dd": {},
+  "henryac/378bfb1c096146f58c5224584dffc505": {
+    "reasoning": {
+      "large": 0.1036,
+      "beam": 0.7286
+    },
+    "math": {
+      "large": 0.0995,
+      "beam": 0.8499,
+      "nemotron": 0.077
+    },
+    "IF": {
+      "large": 0.3329,
+      "inkling": 0.8851,
+      "maverick": 0.92
+    },
+    "agentic": {
+      "large": 0.1326,
+      "inkling": 0.6154
+    }
+  },
+  "henryac/d0f25bd646a345d3823c4b1b238c7103": {
+    "reasoning": {
+      "large": 0.3773,
+      "beam": 0.1015,
+      "inkling": 0.0691,
+      "muse": 0.0604
+    },
+    "math": {
+      "large": 0.7849,
+      "muse": 0.0779,
+      "nemotron": 0.0859
+    },
+    "IF": {
+      "large": 0.7413,
+      "beam": 0.1333,
+      "inkling": 0.0769,
+      "maverick": 0.92
+    },
+    "agentic": {
+      "large": 0.3127,
+      "beam": 0.163
+    }
+  },
+  "henryac/5ea7dcfd35dc4b9d82f3d8a801486928": {
+    "reasoning": {
+      "large": 0.1433,
+      "beam": 0.3337,
+      "inkling": 0.1624
+    },
+    "math": {
+      "beam": 0.8206
+    },
+    "IF": {
+      "large": 0.5559,
+      "inkling": 0.3555,
+      "ergo": 0.92
+    },
+    "agentic": {
+      "large": 0.7431,
+      "inkling": 0.2164
+    }
+  },
+  "henryac/397bf05a05d141c2a3460640ebe2f226": {
+    "reasoning": {
+      "large": 0.1448,
+      "beam": 0.2368,
+      "inkling": 0.2789
+    },
+    "math": {
+      "large": 0.0815,
+      "beam": 0.7923
+    },
+    "IF": {
+      "large": 0.5336,
+      "inkling": 0.413,
+      "ergo": 0.92
+    },
+    "agentic": {
+      "large": 0.7955,
+      "inkling": 0.1296
+    }
+  },
+  "henryac/fe289b95ac2a4133860f62031ced63dd": {
+    "reasoning": {
+      "beam": 0.8501
+    },
+    "math": {
+      "beam": 0.9728
+    },
+    "IF": {
+      "large": 0.1034,
+      "beam": 0.1235,
+      "inkling": 0.6686
+    },
+    "agentic": {
+      "beam": 0.0676,
+      "inkling": 0.4034
+    }
+  }
+}

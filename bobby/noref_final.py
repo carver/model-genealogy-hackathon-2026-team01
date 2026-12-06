@@ -275,6 +275,35 @@ def load_earth_resources():
     mu_r = {c: {t: float(np.mean(res_off[c][t])) for t in R6} for c in CAPS}
     sd_r = {c: {t: float(np.std(res_off[c][t]) + 0.03) for t in R6} for c in CAPS}
 
+    # 3b. Zero-student Cross-Earth OLS Fractions (mu_o, gap_o) — collinearity-resistant linear Rosetta
+    X_ac = {
+        (a, c): np.column_stack([e0_ac[(a, c)]] + [D_ac[(a, c)][t] for t in R6])
+        for a in ARCHS_NONTHINK
+        for c in CAPS
+    }
+
+    def _comp_ols(lp, ex=None):
+        oo = {c: {} for c in CAPS}
+        for c in CAPS:
+            pids = pids_by_c[c]
+            M = np.array([[lp[(p, t)]["think_mean"] for t in R6] for p in pids], dtype=np.float64)
+            y = (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+            om = np.mean([np.linalg.lstsq(X_ac[(a, c)], y, rcond=None)[0][1:] for a in ARCHS_NONTHINK if a != ex], axis=0)
+            for i, t in enumerate(R6):
+                oo[c][t] = float(om[i])
+        return oo
+
+    ols_off = {c: {t: [] for t in R6} for c in CAPS}
+    ols_on = {c: {t: [] for t in R6} for c in CAPS}
+    for at in ARCHS_ALL4:
+        for tr in R6:
+            o = _comp_ols(Et[at][tr], ex=at if at in ARCHS_NONTHINK else None)
+            for c in CAPS:
+                for t in R6:
+                    (ols_on if t == tr else ols_off)[c][t].append(o[c][t])
+    mu_o = {c: {t: float(np.mean(ols_off[c][t])) for t in R6} for c in CAPS}
+    gap_o = {c: {t: float(np.mean(ols_on[c][t]) - mu_o[c][t]) for t in R6} for c in CAPS}
+
     # 4. Zero-student Balanced-Earth Capability Energy Scale
     bal_cap_scale = {c: [] for c in CAPS}
     for bal_arch, blp in [("Qwen__Qwen3-8B", bal60_q), ("allenai__OLMo-2-1124-7B-Instruct", bal60_o)]:
@@ -323,6 +352,9 @@ def load_earth_resources():
         "pids_by_c": pids_by_c,
         "e0_ac": e0_ac,
         "D_ac": D_ac,
+        "X_ac": X_ac,
+        "mu_o": mu_o,
+        "gap_o": gap_o,
         "mu_r": mu_r,
         "sd_r": sd_r,
         "bal_cap_scale": bal_cap_scale,
@@ -454,9 +486,17 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
     z_nr3 = {c: {t: ens_nr3[c][t] / earth["nf_nr3"][c][t] for t in NR3} for c in CAPS}
     se_bnorm = {c: float(sum(ens3[c].values())) / earth["bal_cap_scale"][c] for c in CAPS}
 
-    # 5. Zero-student Residual-After-Top-1 Partial Correlation
+    # 5. Zero-student Residual-After-Top-1 Partial Correlation & Zero-student OLS Fractions
     rc = _resid_after_top1(slp, earth["pids_by_c"], earth["e0_ac"], earth["D_ac"])
     rz = {c: {t: (rc[c][t] - earth["mu_r"][c][t]) / earth["sd_r"][c][t] for t in R6} for c in CAPS}
+    ols_frac = {c: {} for c in CAPS}
+    for c in CAPS:
+        pids = earth["pids_by_c"][c]
+        M = np.array([[slp[(p, t)]["think_mean"] for t in R6] for p in pids], dtype=np.float64)
+        y = (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+        om = np.mean([np.linalg.lstsq(earth["X_ac"][(a, c)], y, rcond=None)[0][1:] for a in ARCHS_NONTHINK], axis=0)
+        for i, t in enumerate(R6):
+            ols_frac[c][t] = float((om[i] - earth["mu_o"][c][t]) / (earth["gap_o"][c][t] + 1e-6))
 
     return {
         "model_id": model_id,
@@ -472,6 +512,7 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
         "z_nr3": z_nr3,
         "rc": rc,
         "rz": rz,
+        "ols_frac": ols_frac,
         "mu_r": earth["mu_r"],
         "icl_s0": icl_s0,
         "icl_cal": icl_cal,
@@ -507,7 +548,10 @@ def r6_features(f: dict, cap: str, t: str, mode: str = "full") -> np.ndarray:
         return np.array([sh, sh_m, sh_cr, sh64, ze, se_bn], dtype=np.float64)
 
     ic = f["icl_cal"][cap][t]
-    return np.array([sh, sh_m, sh_cr, sh64, ze, ir_z, ic, sz, tp, se_bn], dtype=np.float64)
+    of = f["ols_frac"][cap][t]
+    of_m = of - max(f["ols_frac"][cap][x] for x in R6 if x != t)
+    of_cr = of - float(np.mean([f["ols_frac"][c2][t] for c2 in CAPS if c2 != cap]))
+    return np.array([sh, sh_m, sh_cr, sh64, ze, ir_z, ic, sz, tp, se_bn, of, of_m, of_cr], dtype=np.float64)
 
 
 def nr3_probs(f: dict, mode: str = "full", zmax_th: float = 3.0) -> dict:
@@ -533,7 +577,7 @@ def nr3_probs(f: dict, mode: str = "full", zmax_th: float = 3.0) -> dict:
             rw = f["ens_nr3"][c_star][t]
             rm = rw - max(f["ens_nr3"][c_star][x] for x in NR3 if x != t)
             if zmax >= zmax_th and rw > 0.35 and rm > 0.25:
-                out[c_star][t] = max(out[c_star][t], 0.85)
+                out[c_star][t] = max(out[c_star][t], 0.90)
     return out
 
 
@@ -577,7 +621,8 @@ def predict_split(
     mode: str = "full",
     use_julia_ze3: bool = True,
     nr3_zmax_th: float = 3.0,
-    sec_resid_p: float = 0.85,
+    sec_resid_p: float = 0.92,
+    gamma: float = 1.15,
 ):
     w, b, mu, sd = fit_r6_comp(train_ids, feats, reg=reg, mode=mode)
 
@@ -598,13 +643,14 @@ def predict_split(
         if is_base_fn(f):
             preds[sid] = {}
             continue
-        raw_p = {
-            cap: {
-                t: float(1.0 / (1.0 + np.exp(-np.clip(np.dot((r6_features(f, cap, t, mode=mode) - mu) / sd, w) + b, -25, 25))))
-                for t in R6
-            }
-            for cap in CAPS
-        }
+        raw_p = {}
+        for cap in CAPS:
+            raw_p[cap] = {}
+            for t in R6:
+                p = float(1.0 / (1.0 + np.exp(-np.clip(np.dot((r6_features(f, cap, t, mode=mode) - mu) / sd, w) + b, -25, 25))))
+                if gamma != 1.0 and mode != "pure_alien":
+                    p = float((p ** gamma) / ((p ** gamma) + ((1.0 - p) ** gamma) + 1e-12))
+                raw_p[cap][t] = p
         nr3_p = nr3_probs(f, mode=mode, zmax_th=nr3_zmax_th)
         has_nr3 = any(nr3_p[c][t] > 0.0 for c in CAPS for t in NR_ALLOWED)
 
@@ -647,8 +693,9 @@ def main():
     ap.add_argument("--min-p", type=float, default=0.06)
     ap.add_argument("--no-julia-ze3", action="store_true")
     ap.add_argument("--nr3-zmax-th", type=float, default=3.0)
-    ap.add_argument("--sec-resid-p", type=float, default=0.85)
-    ap.add_argument("--out-prefix", type=str, default="noref_bobby_v3")
+    ap.add_argument("--sec-resid-p", type=float, default=0.92)
+    ap.add_argument("--gamma", type=float, default=1.15)
+    ap.add_argument("--out-prefix", type=str, default="noref_bobby_v4")
     args = ap.parse_args()
 
     earth = load_earth_resources()
@@ -666,6 +713,7 @@ def main():
         use_julia_ze3=not args.no_julia_ze3,
         nr3_zmax_th=args.nr3_zmax_th,
         sec_resid_p=args.sec_resid_p,
+        gamma=args.gamma,
     )
     loo, lofo = {}, {}
     for sid in pub_ids:
