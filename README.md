@@ -3,6 +3,13 @@
 Workspace for the Constellation Model Genealogy Hackathon. Use
 [WRITEUP.md](WRITEUP.md) to record your method and results.
 
+## Generated Writeups & Visuals (`bobby/thinking-scout-pid`)
+
+The following documents on this branch are **AI-generated** (clearly labelled as such per hackathon guidelines, with a human-written summary placeholder where applicable):
+
+- **[WRITEUP_OUTLINE.pdf](WRITEUP_OUTLINE.pdf)** *(AI-generated)* — visual outline and figures for the main-track method (`99.31` / `99.40` team best).
+- **[bobby/NOREF_WRITEUP.md](bobby/NOREF_WRITEUP.md)** *(AI-generated technical section & Mermaid visuals, with top placeholder for human summary)* — **$500 No-Ref / Alien-Model Prize Track** writeup for our 100%-isolated Earth Rosetta Stone method (**Official Submission ID `3599d295-3f6a-4f40-a8dd-15e58a620b55`**: **`87.9641` private / `90.7857` public**, file `bobby/noref_bobby_v5.json`).
+
 ## Quick start
 
 `PUBLIC_MODELS` and `PRIVATE_MODELS` list student metadata, and `STUDENT_MODELS`
