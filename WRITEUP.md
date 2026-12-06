@@ -4,7 +4,7 @@ Team members: Jason Carver, Thomas Redfern, Brody McNutt, Robert Faber, Julia El
 
 **We included writeups for two methods, the best score and the reference free**
 
-## No-reference approach
+# No-reference approach
 
 One way to tell whether a candidate teacher was used to distill a child model is to score that teacher's responses with the child, taking the child's mean log-probability per token of the teacher's text. We pick the teacher the child predicts best. This gets some signal but isn't perfect.
 
