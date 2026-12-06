@@ -62,8 +62,18 @@ then correcting the weight-anchor predictions with it.
 - `weights/` on `main`: `sample_weights.py`, `analyze.py`, `residuals.py`, `predict.py`
   (weight-delta anchors, with `--loo`) and `dry.py` (dry-run submitter).
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
+- On the node, `~/noref/icl/`: in-context saturation scores for all 43 students
+  (`noref/icl_probe.py` on `carver`), each student scored alone.
 
 **Results**
+- 2026-12-06 00:30Z: **with no comparison between students or to a base model, the public
+  dry run reaches 71.2** (fixed rule) and 74.9 (calibrator fitted leave-one-out). Bobby's
+  `no_weights` 77.05 copies labels from the nearest labeled students; its isolated part
+  (SCOUT) scores 66.2. New signal: a student gains nothing from two in-context examples
+  of a teacher style it was trained on, which finds 2 of 3 bases with no base model and
+  ranks teacher cells at AUC 0.88 to 0.91 on the 34 private students. It does not separate
+  `large`, `beam` and `inkling`. GPUs released. **Bobby (`alien_probe.py`) and Julia
+  (`~/julia/noref`) work on the same No-Ref goal.** Details: `noref/README.md` on `carver`.
 - 2026-12-06 00:02Z: **official submission `7ed4cea9-0ebb-41eb-9c0c-8fe0c6eb071a`: private
   99.3993, public 100.0000** (team best). `weights/tokens/full_bucketC.json` on `carver`
   (sha256 382cc605...). Confirms three buckets: Apertus `9bce30de` in (25, 50], `7bfc4833`
