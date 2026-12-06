@@ -1,0 +1,22 @@
+[project]
+name = "platos-key-analysis"
+version = "0.1.0"
+description = "Notebook and plotting environment for Plato's Key representation tracking"
+requires-python = ">=3.11"
+dependencies = [
+    "ipykernel>=6",
+    "jupyterlab>=4",
+    "matplotlib>=3.8",
+    "nbclient>=0.10",
+    "nbformat>=5.10",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scipy>=1.13",
+]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501", "E741"]

@@ -104,3 +104,21 @@ Weak spots:
 - Seeds: tensor sample positions come from SHA-256 of the tensor name. No other
   randomness.
 - Cost: no OpenRouter calls for the weight method. Under an hour of CPU.
+
+## Representation changes & teacher detection via Plato's Key (`platos_key/`)
+
+See [`platos_key/README.md`](platos_key/README.md), [`platos_key/representation_changes.ipynb`](platos_key/representation_changes.ipynb), and [`platos_key/teacher_detection_phase2.ipynb`](platos_key/teacher_detection_phase2.ipynb) for the full explainer, pre-rendered figures, and reproducible commands.
+
+### Phase 1: Representation tracking across distillation (24 checkpoints, 3 families)
+
+- **Monotonic dose drift concentrated in upper layers:** In Apertus 8B (`de732cc1 → 9bce30de → 7bfc4833 → 62760775 → f4d6b90b`), factual-key CKA at `L10` (32% depth) stays `1.0000` while mean angular drift rises `3.55° → 4.69°` (vs `8.72° → 10.27°` and `CKA = 0.9375` at `L31`). In Gemma 31B (`0M → 50M → ~104M → 250M large`), `L18` (30% depth) drifts `4.95° → 6.04° → 8.87°` (`CKA > 0.992`), while `L57` (95% depth) drifts `30.2°` (`CKA = 0.767`). RL adds `<0.4°` drift.
+- **Causal Plato's Key swaps & dark-memory unlocking:** Within-family unrotated swaps achieve `92%–94%` across Apertus 8B and Gemma 31B (`93%–94%` self-swap ceiling, `0%–2%` shuffled control). On Gemma 12B `Distilled → Base (1332faaf)`, mean-centering + global scaling (`shift_scale`) recovers `+15` to `+29` pts over raw identity (`79.2%–85.4%` vs `83.3%` ceiling). Swapping Base (`1332faaf`) or OPD sibling (`a39835e0`) keys into `378bfb1c` unlocks `58.3%` (`7/12`) and `82.4%` (`14/17`) of missed test facts (vs `0.0%`/`5.9%` control). Cross-family Procrustes achieves `75.2%` for `Gemma-31B 250M(large) → Apertus-8B Base` (`0.0%` control).
+
+### Phase 2: Teacher attribution via hidden-state shifts (22 teacher-response + 31 task models)
+
+- **Teacher-conditioned hidden-state shift beats final-layer log-probs (`Exp 2.1`):** On `720` deduplicated `(prompt, teacher)` responses (`20`/cap × `4` caps × `9` teachers) rendered with native thinking channels:
+  - `public_vs_base` (`content`): `+cos_align_z` reaches `27.3%` top-1 / `0.796` AUC vs `13.6%` / `0.635` for log-probs; on `think`, 50/50 fusion of `+cos_align_z` + log-probs reaches **`40.9%` top-1 / `0.812` AUC** (vs `22.7%` / `0.662` log-probs alone).
+  - `single_step_parent_child` (`think`): `-norm_ratio_z` at 85% depth doubles top-1 (`27.3% → 54.5%`, AUC `0.648 → 0.797`), and 50/50 fusion reaches **`0.835` AUC** (`0.858` on `full`).
+- **Standalone hackathon-score benchmark (`benchmark_standalone.py`, no weight DAG, no teacher-ID prior, scored via `local_score.py` on 8 inference-ready public students):** All-zero `50.00`, base-rate prior `58.13`, log-probs only `61.09` LOFO (`61.18` LOO), **hidden-state shift only (4 compact features) `62.97` LOFO (`64.31` LOO)**, fused HS+LP `62.67` LOFO (**`64.74` LOO**).
+- **Within-family cross-parent LOO & B2 forensics (`Exp 2.3`):** Upper-layer task-prompt activation deltas classify **`7/7` (`100%`)** Gemma 12B Stage-2 branches (`maverick` vs `ergo`) strictly across opposite Stage-1 parents (`A1` vs `A2`) and across SFT vs OPD. Hidden-state shift at 85% depth drops to its lowest perturbation specifically on `IF` for both public GT `IF:maverick` (`378bfb1c`, `d0f25bd6`) and B2 (`a39835e0`, `b38a459a`), independently supporting `IF:maverick`.
+- **Negative result (`Exp 2.2`):** Prompt-only cross-family Procrustes delta transport ($s_0 R_0 \Delta Z_A \leftrightarrow \Delta Z_B$) is dominated by a hub branch (`G12_A1→B3`) and does not cleanly isolate teachers across different architectures.
