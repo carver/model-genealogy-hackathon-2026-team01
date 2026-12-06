@@ -1,0 +1,202 @@
+
+{
+  "henryac/f1321ca9de0140ae86ae18a27c821e39": {},
+  "henryac/fc7a68f0c333419bad1899a077b74179": {
+    "reasoning": {
+      "large": 0.6611,
+      "beam": 0.2627,
+      "inkling": 0.3272,
+      "nemotron": 0.1404
+    },
+    "math": {
+      "large": 0.7307,
+      "beam": 0.178,
+      "inkling": 0.1098,
+      "muse": 0.1051,
+      "nemotron": 0.3432
+    },
+    "IF": {
+      "large": 0.5554,
+      "beam": 0.3864,
+      "inkling": 0.1807,
+      "ergo": 0.1143,
+      "nemotron": 0.0879
+    },
+    "agentic": {
+      "large": 0.4798,
+      "beam": 0.3283,
+      "ergo": 0.1478,
+      "nemotron": 0.2668
+    }
+  },
+  "henryac/d3b3835d3dc148b9a89afae76e9b559a": {
+    "reasoning": {
+      "large": 0.8266,
+      "beam": 0.1925,
+      "inkling": 0.285,
+      "nemotron": 0.0861
+    },
+    "math": {
+      "large": 0.877,
+      "beam": 0.2173,
+      "inkling": 0.0765,
+      "nemotron": 0.1926
+    },
+    "IF": {
+      "large": 0.5865,
+      "beam": 0.3998,
+      "inkling": 0.1384,
+      "ergo": 0.0979
+    },
+    "agentic": {
+      "large": 0.5435,
+      "beam": 0.3266,
+      "ergo": 0.1197,
+      "nemotron": 0.2589
+    }
+  },
+  "henryac/1332faafd21c4f19a6ed208fd74dd9dd": {},
+  "henryac/378bfb1c096146f58c5224584dffc505": {
+    "reasoning": {
+      "large": 0.3539,
+      "beam": 0.5684,
+      "inkling": 0.1748,
+      "muse": 0.0622,
+      "nemotron": 0.0922
+    },
+    "math": {
+      "large": 0.3963,
+      "beam": 0.4668,
+      "inkling": 0.1571,
+      "muse": 0.145,
+      "nemotron": 0.4366
+    },
+    "IF": {
+      "large": 0.3125,
+      "beam": 0.288,
+      "inkling": 0.2395,
+      "muse": 0.0673,
+      "nemotron": 0.1023,
+      "maverick": 0.92
+    },
+    "agentic": {
+      "large": 0.2336,
+      "beam": 0.273,
+      "inkling": 0.2176,
+      "ergo": 0.1221,
+      "nemotron": 0.2978
+    }
+  },
+  "henryac/d0f25bd646a345d3823c4b1b238c7103": {
+    "reasoning": {
+      "large": 0.3921,
+      "beam": 0.1231,
+      "inkling": 0.1356,
+      "muse": 0.0714,
+      "nemotron": 0.137
+    },
+    "math": {
+      "large": 0.4941,
+      "beam": 0.1141,
+      "inkling": 0.1063,
+      "muse": 0.0887,
+      "nemotron": 0.4657
+    },
+    "IF": {
+      "large": 0.3175,
+      "beam": 0.179,
+      "inkling": 0.1122,
+      "nemotron": 0.0682,
+      "maverick": 0.92
+    },
+    "agentic": {
+      "large": 0.3648,
+      "beam": 0.2699,
+      "ergo": 0.2496,
+      "nemotron": 0.3323
+    }
+  },
+  "henryac/5ea7dcfd35dc4b9d82f3d8a801486928": {
+    "reasoning": {
+      "large": 0.5864,
+      "beam": 0.1497,
+      "inkling": 0.1985,
+      "muse": 0.0651,
+      "nemotron": 0.0959
+    },
+    "math": {
+      "large": 0.3228,
+      "beam": 0.2201,
+      "inkling": 0.2886,
+      "nemotron": 0.2796
+    },
+    "IF": {
+      "large": 0.5562,
+      "beam": 0.2451,
+      "inkling": 0.1163,
+      "ergo": 0.2422,
+      "nemotron": 0.1032
+    },
+    "agentic": {
+      "large": 0.5404,
+      "beam": 0.2031,
+      "nemotron": 0.2186
+    }
+  },
+  "henryac/397bf05a05d141c2a3460640ebe2f226": {
+    "reasoning": {
+      "large": 0.5712,
+      "beam": 0.1362,
+      "inkling": 0.193,
+      "ergo": 0.0606,
+      "nemotron": 0.0858
+    },
+    "math": {
+      "large": 0.3088,
+      "beam": 0.1739,
+      "inkling": 0.2018,
+      "nemotron": 0.3004
+    },
+    "IF": {
+      "large": 0.5356,
+      "beam": 0.2769,
+      "inkling": 0.144,
+      "ergo": 0.1923,
+      "nemotron": 0.0797
+    },
+    "agentic": {
+      "large": 0.5216,
+      "beam": 0.2424,
+      "nemotron": 0.1675
+    }
+  },
+  "henryac/fe289b95ac2a4133860f62031ced63dd": {
+    "reasoning": {
+      "large": 0.4573,
+      "beam": 0.451,
+      "inkling": 0.2579,
+      "muse": 0.0769,
+      "nemotron": 0.0839
+    },
+    "math": {
+      "large": 0.3758,
+      "beam": 0.5467,
+      "inkling": 0.1372,
+      "muse": 0.0988,
+      "nemotron": 0.2798
+    },
+    "IF": {
+      "large": 0.19,
+      "beam": 0.5888,
+      "inkling": 0.1787,
+      "nemotron": 0.1198
+    },
+    "agentic": {
+      "large": 0.2259,
+      "beam": 0.4277,
+      "inkling": 0.1928,
+      "ergo": 0.1456,
+      "nemotron": 0.1538
+    }
+  }
+}

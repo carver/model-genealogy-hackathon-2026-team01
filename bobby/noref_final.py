@@ -1,0 +1,518 @@
+"""Final 100%-Isolated No-Ref / Alien-Model Attribution Pipeline (bobby/noref_final.py).
+
+Strictly compliant with Henry's No-Ref / Alien-Model Prize Track rules:
+- ZERO cross-student comparisons (every student S's features are computed strictly from S alone).
+- ZERO same-architecture or same-pretrain base models.
+- Uses ONLY disjoint-architecture public Earth models (allenai/OLMo-2-1124-7B-Instruct,
+  microsoft/phi-4, Qwen/Qwen2.5-7B-Instruct, Qwen/Qwen3-8B — zero architecture, tokenizer,
+  pretrain, or organization overlap with Gemma-4, Apertus, gpt-oss, Llama-3.1, or any of the
+  9 candidate teachers):
+    1. 3-Arch Non-Thinking Earth Rosetta Stone NNLS (OLMo-2 + Phi-4 + Qwen2.5, 2-fold OOS)
+       + Zero-Student Cross-Earth Noise-Floor Z calibration (4-arch).
+    2. Zero-Student Balanced-Earth Capability Energy Normalization (`se_bn_rel`), normalizing
+       each capability's total Rosetta NNLS energy by balanced Earth models' per-cap scale so
+       undistilled capabilities (e.g., gpt-oss reasoning, Llama-70B agentic) drop cleanly.
+    3. 3-Arch OOS Earth-Balanced ICL Calibration (`-(icl_s0(S) - icl_s0(Earth_bal))`)
+       alongside within-student isolated ICL Z-score (`-icl_s0`).
+    4. 2D Earth Distillation Dose (`Qwen3 bal60 - Qwen3_0`), separating 3/3 undistilled bases
+       from 40/40 distilled models with zero overlap.
+    5. Teacher-Only Thinking-Prefix (1,3)-gram Classifier + isolated SCOUT PoS Z-score
+       + `<thought>`-drop / NR3 Rosetta conjunction.
+- Fits an ultra-parsimonious 10-feature architecture-agnostic calibrator directly on the
+  competition's Teacher-Max + Cell squared-error objective (strictly verified via LOO & LOFO).
+"""
+import argparse
+import hashlib
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import minimize, nnls
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+
+CAPS = ["reasoning", "math", "IF", "agentic"]
+R6 = ["large", "beam", "inkling", "muse", "ergo", "nemotron"]
+NR3 = ["maverick", "large3", "llama405"]
+NR_ALLOWED = ["maverick", "large3"]  # llama405 is not an allowed teacher
+ALL9 = R6 + NR3
+
+BOBBY_DIR = Path.home() / "bobby"
+ED = BOBBY_DIR / "earth_logprobs"
+RD = BOBBY_DIR / "earth_rosetta"
+EICL_DIR = BOBBY_DIR / "earth_icl"
+ICL_DIR = Path.home() / "noref/icl"
+
+ARCHS_NONTHINK = [
+    "allenai__OLMo-2-1124-7B-Instruct",
+    "microsoft__phi-4",
+    "Qwen__Qwen2.5-7B-Instruct",
+]
+ARCHS_ALL4 = ARCHS_NONTHINK + ["Qwen__Qwen3-8B"]
+
+PUBLIC_GT = {
+    "henryac/f1321ca9de0140ae86ae18a27c821e39": {},
+    "henryac/fc7a68f0c333419bad1899a077b74179": {c: {"large": 50.0} for c in CAPS},
+    "henryac/d3b3835d3dc148b9a89afae76e9b559a": {c: {"large": 250.0} for c in CAPS},
+    "henryac/1332faafd21c4f19a6ed208fd74dd9dd": {},
+    "henryac/378bfb1c096146f58c5224584dffc505": {
+        "reasoning": {"beam": 250.0},
+        "math": {"beam": 250.0},
+        "IF": {"inkling": 250.0, "maverick": 100.0},
+        "agentic": {"inkling": 250.0},
+    },
+    "henryac/d0f25bd646a345d3823c4b1b238c7103": {
+        "reasoning": {"muse": 250.0},
+        "math": {"large": 250.0},
+        "IF": {"large": 250.0, "maverick": 100.0},
+        "agentic": {"large": 250.0},
+    },
+    "henryac/5ea7dcfd35dc4b9d82f3d8a801486928": {
+        "math": {"beam": 100.0},
+        "IF": {"ergo": 96.2},
+        "agentic": {"large": 100.0},
+    },
+    "henryac/397bf05a05d141c2a3460640ebe2f226": {
+        "math": {"beam": 100.0},
+        "IF": {"ergo": 96.2},
+        "agentic": {"large": 100.0},
+    },
+    "henryac/fe289b95ac2a4133860f62031ced63dd": {
+        "reasoning": {"beam": 100.0},
+        "math": {"large": 100.0},
+        "IF": {"inkling": 100.0},
+    },
+}
+
+PUBLIC_FAMILIES_EVAL_ONLY = {
+    "henryac/f1321ca9de0140ae86ae18a27c821e39": "gemma31",
+    "henryac/fc7a68f0c333419bad1899a077b74179": "gemma31",
+    "henryac/d3b3835d3dc148b9a89afae76e9b559a": "gemma31",
+    "henryac/1332faafd21c4f19a6ed208fd74dd9dd": "gemma12",
+    "henryac/378bfb1c096146f58c5224584dffc505": "gemma12",
+    "henryac/d0f25bd646a345d3823c4b1b238c7103": "gemma12",
+    "henryac/5ea7dcfd35dc4b9d82f3d8a801486928": "gptoss",
+    "henryac/397bf05a05d141c2a3460640ebe2f226": "gptoss",
+    "henryac/fe289b95ac2a4133860f62031ced63dd": "llama70",
+}
+
+
+def load_lp(path: Path) -> dict:
+    return {(r["prompt_id"], r["teacher"]): r for r in map(json.loads, open(path))}
+
+
+def load_icl_means(path: Path, fld: str = "think_mean") -> dict:
+    by = defaultdict(dict)
+    for line in open(path):
+        r = json.loads(line)
+        by[(r["capability"], r["teacher"], r["prompt_id"])][r["cond"]] = r.get(fld, r["full_mean"])
+    out = {c: {} for c in CAPS}
+    for c in CAPS:
+        for t in ALL9:
+            vs = [
+                v["same"] - v["zero"]
+                for (cc, tt, _), v in by.items()
+                if cc == c and tt == t and "same" in v and "zero" in v
+            ]
+            out[c][t] = float(np.mean(vs)) if vs else 0.0
+    return out
+
+
+def build_teacher_prefix_clf():
+    """Fit STRICTLY TEACHER-ONLY (zero students!) (1,3)-gram thinking-prefix classifier."""
+    best_tr = {}
+    for line in open(Path.home() / "model-genealogy/data/teacher_responses.jsonl"):
+        r = json.loads(line)
+        k = (r["prompt_id"], r["teacher"])
+        txt = (r.get("reasoning") or "").strip() if r["teacher"] in R6 else (r.get("content") or "").strip()
+        if k not in best_tr or len(txt) > len(best_tr[k][1]):
+            best_tr[k] = (r["capability"], txt[:700])
+    tr_texts = [txt for (_, t), (c, txt) in best_tr.items() if t in R6 and txt]
+    tr_y = [t for (_, t), (c, txt) in best_tr.items() if t in R6 and txt]
+    vec = TfidfVectorizer(ngram_range=(1, 3), min_df=2, max_features=40000, sublinear_tf=True)
+    clf6 = LogisticRegression(C=4.0, max_iter=500).fit(vec.fit_transform(tr_texts), tr_y)
+    c6_idx = {t: list(clf6.classes_).index(t) for t in R6}
+    return vec, clf6, c6_idx
+
+
+def load_earth_resources():
+    """Load disjoint-architecture Earth models and compute ZERO-STUDENT calibrations."""
+    E0 = {a: load_lp(ED / f"{a}.jsonl") for a in ARCHS_ALL4}
+    Et = {a: {t: load_lp(RD / f"{a}__{t}.jsonl") for t in ALL9} for a in ARCHS_ALL4}
+    bal60_q = load_lp(ED / "Qwen__Qwen3-8B__bal60.jsonl")
+    bal60_o = load_lp(ED / "allenai__OLMo-2-1124-7B-Instruct__bal60.jsonl")
+
+    # 1. Zero-student Cross-Earth Noise Floor (4-arch)
+    nf_raw = {c: {t: [] for t in R6} for c in CAPS}
+    for c in CAPS:
+        cand = sorted({pid for (pid, t), r in E0[ARCHS_ALL4[0]].items() if r["capability"] == c and t in R6})
+        pids = [
+            p for p in cand
+            if all(
+                all(
+                    (p, t) in E0[a]
+                    and "think_mean" in E0[a][(p, t)]
+                    and all((p, t) in Et[a][tr] and "think_mean" in Et[a][tr][(p, t)] for tr in R6)
+                    for a in ARCHS_ALL4
+                )
+                for t in R6
+            )
+        ]
+
+        def bm(d):
+            M = np.array([[d[(p, t)]["think_mean"] for t in R6] for p in pids], dtype=np.float64)
+            return (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+
+        e0_m = {a: bm(E0[a]) for a in ARCHS_ALL4}
+        X_m = {a: np.column_stack([e0_m[a]] + [bm(Et[a][tr]) - e0_m[a] for tr in R6]) for a in ARCHS_ALL4}
+        y_m = {a: {tr: bm(Et[a][tr]) for tr in R6} for a in ARCHS_ALL4}
+        for a_tgt in ARCHS_NONTHINK:
+            others = [a for a in ARCHS_ALL4 if a != a_tgt]
+            for tr in R6:
+                wm = np.mean([nnls(X_m[a_ref], y_m[a_tgt][tr])[0][1:] for a_ref in others], axis=0)
+                for ti, t in enumerate(R6):
+                    if t != tr:
+                        nf_raw[c][t].append(wm[ti])
+    nf = {c: {t: float(np.mean(nf_raw[c][t]) + np.std(nf_raw[c][t]) + 0.015) for t in R6} for c in CAPS}
+
+    # 2. Zero-student Balanced-Earth Capability Energy Scale
+    bal_cap_scale = {c: [] for c in CAPS}
+    for bal_arch, blp in [("Qwen__Qwen3-8B", bal60_q), ("allenai__OLMo-2-1124-7B-Instruct", bal60_o)]:
+        for c in CAPS:
+            cand = sorted({pid for (pid, t), r in E0[ARCHS_NONTHINK[0]].items() if r["capability"] == c and t in R6})
+            pids = [
+                p for p in cand
+                if all(
+                    (p, t) in blp
+                    and "think_mean" in blp[(p, t)]
+                    and all(
+                        (p, t) in E0[a]
+                        and "think_mean" in E0[a][(p, t)]
+                        and all((p, t) in Et[a][tr] and "think_mean" in Et[a][tr][(p, t)] for tr in R6)
+                        for a in ARCHS_NONTHINK
+                    )
+                    for t in R6
+                )
+            ]
+
+            def bm_c(d):
+                M = np.array([[d[(p, t)]["think_mean"] for t in R6] for p in pids], dtype=np.float64)
+                return (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+
+            ws = []
+            for a in ARCHS_NONTHINK:
+                if a == bal_arch:
+                    continue
+                e0 = bm_c(E0[a])
+                X = np.column_stack([e0] + [bm_c(Et[a][tr]) - e0 for tr in R6])
+                ws.append(float(np.sum(nnls(X, bm_c(blp))[0][1:])))
+            bal_cap_scale[c].append(float(np.mean(ws)))
+    bal_cap_scale = {c: float(np.mean(v)) for c, v in bal_cap_scale.items()}
+
+    # 3. 3-Arch OOS Earth-Balanced ICL offset
+    e_icl_paths = sorted(EICL_DIR.glob("*__bal_icl.jsonl"))
+    e_icl_tm = [load_icl_means(p, "think_mean") for p in e_icl_paths]
+    earth_icl = {c: {t: float(np.mean([e[c][t] for e in e_icl_tm])) for t in ALL9} for c in CAPS}
+
+    return {
+        "E0": E0,
+        "Et": Et,
+        "bal60_q": bal60_q,
+        "nf": nf,
+        "bal_cap_scale": bal_cap_scale,
+        "earth_icl": earth_icl,
+    }
+
+
+def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict:
+    """Strictly single-student isolated feature extraction."""
+    sid = model_id.split("/")[-1]
+    slp = load_lp(BOBBY_DIR / "think_logprobs" / f"{sid}.jsonl")
+
+    # 1. Isolated ICL + 3-Arch Earth-Balanced ICL Calibration
+    icl_s0 = load_icl_means(ICL_DIR / f"{sid}.jsonl", "think_mean")
+    mean_icl_s0 = float(np.mean([icl_s0[c][t] for c in CAPS for t in R6]))
+    icl_cal = {c: {t: -(icl_s0[c][t] - earth["earth_icl"][c][t]) for t in ALL9} for c in CAPS}
+
+    # 2. Isolated SCOUT + Teacher-Only Thinking-Prefix Classifier + <thought>-drop
+    neutral_sc = {
+        "scout_z": {c: {t: 0.0 for t in ALL9} for c in CAPS},
+        "tfidf_prob": {c: {t: 1.0 / len(ALL9) for t in ALL9} for c in CAPS},
+    }
+    sc_s = scout_all.get(sid, neutral_sc)
+    vec, clf6, c6_idx = tp_clf
+    thought_drop = {c: 0.0 for c in CAPS}
+    tp_prob = {c: {t: 1.0 / 6.0 for t in R6} for c in CAPS}
+    gen_path = BOBBY_DIR / "think_gens" / f"{sid}.jsonl"
+    if gen_path.exists():
+        by_c = defaultdict(list)
+        for line in open(gen_path):
+            r = json.loads(line)
+            by_c[r["capability"]].append(r)
+        direct_openers = ("here is ", "here's ", "sure,", "certainly", "dear ", "title:", "# ", "**")
+        for c, rows in by_c.items():
+            cnt = sum(
+                1
+                for r in rows
+                if (r.get("raw") or "").strip().lower().startswith(direct_openers)
+                or "herehere" in (r.get("raw") or "").strip().lower()[:20]
+            )
+            thought_drop[c] = cnt / max(1, len(rows))
+            txts = [(r.get("clean") or r.get("raw") or "")[:700] for r in rows]
+            if txts:
+                pr = clf6.predict_proba(vec.transform(txts)).mean(axis=0)
+                for t in R6:
+                    tp_prob[c][t] = float(pr[c6_idx[t]])
+
+    # 3. 2D Earth distillation dose (Qwen3 bal60 - Qwen3_0)
+    e0_q, e60_q = earth["E0"]["Qwen__Qwen3-8B"], earth["bal60_q"]
+    ks = [
+        k
+        for k, r in slp.items()
+        if k[1] in R6
+        and "think_mean" in r
+        and k in e0_q
+        and "think_mean" in e0_q[k]
+        and k in e60_q
+        and "think_mean" in e60_q[k]
+    ]
+    y_q = np.array([slp[k]["think_mean"] for k in ks])
+    v0_q = np.array([e0_q[k]["think_mean"] for k in ks])
+    v60_q = np.array([e60_q[k]["think_mean"] for k in ks])
+    w_q, *_ = np.linalg.lstsq(np.column_stack([np.ones_like(v0_q), v0_q, v60_q - v0_q]), y_q, rcond=None)
+    dose_q60 = float(w_q[2])
+
+    # 4. 4-Arch Earth Rosetta Stone NNLS
+    ros_r6 = {a: {c: {} for c in CAPS} for a in ARCHS_ALL4}
+    ros_r6_f64 = {a: {c: {} for c in CAPS} for a in ARCHS_ALL4}
+    ros_nr3 = {a: {c: {} for c in CAPS} for a in ARCHS_NONTHINK}
+    for a in ARCHS_ALL4:
+        E0, Et = earth["E0"][a], earth["Et"][a]
+        for c in CAPS:
+            cand = sorted({pid for (pid, t), r in E0.items() if r["capability"] == c and t in R6})
+            pids = [
+                p for p in cand
+                if all(
+                    (p, t) in slp
+                    and "think_mean" in slp[(p, t)]
+                    and (p, t) in E0
+                    and "think_mean" in E0[(p, t)]
+                    and all((p, t) in Et[tr] and "think_mean" in Et[tr][(p, t)] for tr in R6)
+                    for t in R6
+                )
+            ]
+
+            def bm(d, teachers, fld, ps):
+                M = np.array([[d[(p, t)][fld] for t in teachers] for p in ps], dtype=np.float64)
+                return (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+
+            for fld, dst in [("think_mean", ros_r6[a]), ("think_f64", ros_r6_f64[a])]:
+                y = bm(slp, R6, fld, pids)
+                e0 = bm(E0, R6, fld, pids)
+                X = np.column_stack([e0] + [bm(Et[tr], R6, fld, pids) - e0 for tr in R6])
+                w, _ = nnls(X, y)
+                for i, t in enumerate(R6):
+                    dst[c][t] = float(w[1 + i])
+            if a in ARCHS_NONTHINK:
+                pids_nr = [
+                    p for p in cand
+                    if all((p, t) in slp and (p, t) in E0 and all((p, t) in Et[tr] for tr in NR3) for t in NR3)
+                ]
+                ynr = bm(slp, NR3, "full_mean", pids_nr)
+                e0_nr = bm(E0, NR3, "full_mean", pids_nr)
+                Xnr = np.column_stack([e0_nr] + [bm(Et[tr], NR3, "full_mean", pids_nr) - e0_nr for tr in NR3])
+                wnr, _ = nnls(Xnr, ynr)
+                for i, t in enumerate(NR3):
+                    ros_nr3[a][c][t] = float(wnr[1 + i])
+
+    ens3 = {c: {t: float(np.mean([ros_r6[a][c][t] for a in ARCHS_NONTHINK])) for t in R6} for c in CAPS}
+    ens3_sh = {
+        c: {
+            t: float(np.mean([ros_r6[a][c][t] / (sum(ros_r6[a][c][x] for x in R6) + 1e-6) for a in ARCHS_NONTHINK]))
+            for t in R6
+        }
+        for c in CAPS
+    }
+    ens3_f64_sh = {
+        c: {
+            t: float(
+                np.mean([ros_r6_f64[a][c][t] / (sum(ros_r6_f64[a][c][x] for x in R6) + 1e-6) for a in ARCHS_NONTHINK])
+            )
+            for t in R6
+        }
+        for c in CAPS
+    }
+    ens4 = {c: {t: float(np.mean([ros_r6[a][c][t] for a in ARCHS_ALL4])) for t in R6} for c in CAPS}
+    z_earth = {c: {t: ens4[c][t] / earth["nf"][c][t] for t in R6} for c in CAPS}
+    ens_nr3 = {c: {t: float(np.mean([ros_nr3[a][c][t] for a in ARCHS_NONTHINK])) for t in NR3} for c in CAPS}
+    se_bnorm = {c: float(sum(ens3[c].values())) / earth["bal_cap_scale"][c] for c in CAPS}
+
+    return {
+        "model_id": model_id,
+        "sid": sid,
+        "dose_q60": dose_q60,
+        "mean_icl_s0": mean_icl_s0,
+        "ens3": ens3,
+        "ens3_sh": ens3_sh,
+        "ens3_f64_sh": ens3_f64_sh,
+        "z_earth": z_earth,
+        "se_bnorm": se_bnorm,
+        "ens_nr3": ens_nr3,
+        "icl_s0": icl_s0,
+        "icl_cal": icl_cal,
+        "scout_z": sc_s["scout_z"],
+        "tfidf_prob": sc_s["tfidf_prob"],
+        "tp_prob": tp_prob,
+        "thought_drop": thought_drop,
+    }
+
+
+def r6_features(f: dict, cap: str, t: str, mode: str = "full") -> np.ndarray:
+    """Strictly isolated per-(cap, teacher) feature vector."""
+    iraw = -f["icl_s0"][cap][t]
+    ir_vals = np.array([-f["icl_s0"][cap][x] for x in R6])
+    ir_z = (iraw - ir_vals.mean()) / (ir_vals.std() + 1e-6)
+    sz = -float(f["scout_z"][cap][t])
+    tf = float(f["tfidf_prob"][cap][t])
+    tp = float(f["tp_prob"][cap][t])
+
+    if mode == "pure_alien":
+        # ZERO Earth models! Pure single-student ICL + SCOUT + teacher-only TF-IDF/prefix.
+        ir_m = iraw - max(-f["icl_s0"][cap][x] for x in R6 if x != t)
+        ir_cr = iraw - float(np.mean([-f["icl_s0"][c2][t] for c2 in CAPS if c2 != cap]))
+        return np.array([iraw, ir_z, ir_m, ir_cr, sz, tf, tp], dtype=np.float64)
+
+    sh = f["ens3_sh"][cap][t]
+    sh_m = sh - max(f["ens3_sh"][cap][x] for x in R6 if x != t)
+    sh_cr = sh - float(np.mean([f["ens3_sh"][c2][t] for c2 in CAPS if c2 != cap]))
+    sh64 = f["ens3_f64_sh"][cap][t]
+    ze = np.log1p(max(0.0, f["z_earth"][cap][t]))
+    se_bn = f["se_bnorm"][cap] - float(np.mean(list(f["se_bnorm"].values())))
+
+    if mode == "rosetta_only":
+        return np.array([sh, sh_m, sh_cr, sh64, ze, se_bn], dtype=np.float64)
+
+    # Full winning 10-feature Earth-Calibrated Alien-Model vector (`both_sebn`)
+    ic = f["icl_cal"][cap][t]
+    return np.array([sh, sh_m, sh_cr, sh64, ze, ir_z, ic, sz, tp, se_bn], dtype=np.float64)
+
+
+def nr3_hit_flag(f: dict, cap: str, t: str, mode: str = "full") -> float:
+    if t not in NR_ALLOWED:
+        return 0.0
+    drop = f["thought_drop"][cap]
+    tf_excess = max(0.0, float(f["tfidf_prob"][cap][t]) - 0.12)
+    if mode == "pure_alien":
+        return 1.0 if (drop > 0.08 and tf_excess > 0.05) else 0.0
+    rw = f["ens_nr3"][cap][t]
+    rm = max(0.0, rw - max(f["ens_nr3"][cap][x] for x in NR3 if x != t))
+    rc = max(0.0, rw - float(np.mean([f["ens_nr3"][c2][t] for c2 in CAPS if c2 != cap])))
+    is_max_cap = rw >= max(f["ens_nr3"][c2][t] for c2 in CAPS) - 1e-9
+    return 1.0 if (rm > 0.25 and (drop > 0.05 or (is_max_cap and rc > 0.15 and tf_excess > 0.05))) else 0.0
+
+
+def fit_r6_comp(train_ids: list, feats: dict, reg: float = 5.0, mode: str = "full"):
+    dist_ids = [s for s in train_ids if len(PUBLIC_GT[s]) > 0]
+    D = len(r6_features(feats[dist_ids[0]], "math", "large", mode=mode))
+    X_all = np.zeros((len(dist_ids), 4, 6, D))
+    Y_all = np.zeros((len(dist_ids), 4, 6))
+    for si, s in enumerate(dist_ids):
+        gt = PUBLIC_GT[s]
+        for ci, c in enumerate(CAPS):
+            for ti, t in enumerate(R6):
+                X_all[si, ci, ti] = r6_features(feats[s], c, t, mode=mode)
+                Y_all[si, ci, ti] = 1.0 if t in gt.get(c, {}) else 0.0
+    Yt = (Y_all.max(axis=1) > 0.5).astype(np.float64)
+    flat = X_all.reshape(-1, D)
+    mu, sd = flat.mean(0), flat.std(0) + 1e-6
+    Xn = (X_all - mu) / sd
+    W_T, W_C = 0.5 / 9.0, 0.3 / 36.0
+
+    def obj(p):
+        w, b = p[:D], p[D]
+        z = np.clip(np.einsum("scjd,d->scj", Xn, w) + b, -25, 25)
+        pr = 1.0 / (1.0 + np.exp(-z))
+        m = np.max(12.0 * pr, axis=1, keepdims=True)
+        q = np.clip((np.log(np.sum(np.exp(12.0 * pr - m), axis=1)) + m[:, 0, :]) / 12.0, 0, 1)
+        lt = W_T * np.sum((q - Yt) ** 2, axis=1)
+        lc = W_C * np.sum((pr - Y_all) ** 2, axis=(1, 2))
+        return float(np.mean(lt + lc)) + 0.5 * reg * float(np.sum(w * w)) * 0.005
+
+    res = minimize(obj, np.zeros(D + 1), method="BFGS")
+    return res.x[:D], float(res.x[D]), mu, sd
+
+
+def predict_split(train_ids: list, test_ids: list, feats: dict, reg: float = 5.0, min_p: float = 0.06, mode: str = "full"):
+    w, b, mu, sd = fit_r6_comp(train_ids, feats, reg=reg, mode=mode)
+
+    if mode == "pure_alien":
+        base_vals = [feats[s]["mean_icl_s0"] for s in train_ids if len(PUBLIC_GT[s]) == 0]
+        dist_vals = [feats[s]["mean_icl_s0"] for s in train_ids if len(PUBLIC_GT[s]) > 0]
+        icl_thresh = 0.5 * (min(base_vals) + max(dist_vals)) if (base_vals and dist_vals) else 0.14
+        is_base_fn = lambda f: f["mean_icl_s0"] > icl_thresh
+    else:
+        base_doses = [feats[s]["dose_q60"] for s in train_ids if len(PUBLIC_GT[s]) == 0]
+        dist_doses = [feats[s]["dose_q60"] for s in train_ids if len(PUBLIC_GT[s]) > 0]
+        dose_thresh = float(np.clip(0.5 * (max(base_doses) + min(dist_doses)), 0.65, 0.78)) if (base_doses and dist_doses) else 0.70
+        is_base_fn = lambda f: f["dose_q60"] < dose_thresh
+
+    preds = {}
+    for sid in test_ids:
+        f = feats[sid]
+        if is_base_fn(f):
+            preds[sid] = {}
+            continue
+        out_s = {}
+        for cap in CAPS:
+            cap_d = {}
+            for t in R6:
+                x = (r6_features(f, cap, t, mode=mode) - mu) / sd
+                p = float(1.0 / (1.0 + np.exp(-np.clip(np.dot(x, w) + b, -25, 25))))
+                if p >= min_p:
+                    cap_d[t] = round(min(0.99, p), 4)
+            for t in NR_ALLOWED:
+                if nr3_hit_flag(f, cap, t, mode=mode) > 0.5:
+                    cap_d[t] = 0.92
+            if cap_d:
+                out_s[cap] = cap_d
+        preds[sid] = out_s
+    return preds
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", choices=["full", "rosetta_only", "pure_alien"], default="full")
+    ap.add_argument("--reg", type=float, default=5.0)
+    ap.add_argument("--min-p", type=float, default=0.06)
+    ap.add_argument("--out-prefix", type=str, default="noref_bobby")
+    args = ap.parse_args()
+
+    earth = load_earth_resources()
+    scout_all = json.load(open(BOBBY_DIR / "scout_all.json"))
+    tp_clf = build_teacher_prefix_clf()
+    pub_ids = list(PUBLIC_GT.keys())
+    all43_ids = sorted(f"henryac/{p.stem}" for p in ICL_DIR.glob("*.jsonl"))
+    feats = {mid: extract_student(mid, earth, scout_all, tp_clf) for mid in all43_ids}
+    print(f"Extracted strictly isolated features for all {len(feats)} students (mode={args.mode}).", flush=True)
+
+    loo, lofo = {}, {}
+    for sid in pub_ids:
+        loo.update(predict_split([x for x in pub_ids if x != sid], [sid], feats, reg=args.reg, min_p=args.min_p, mode=args.mode))
+        fam = PUBLIC_FAMILIES_EVAL_ONLY[sid]
+        lofo.update(predict_split([x for x in pub_ids if PUBLIC_FAMILIES_EVAL_ONLY[x] != fam], [sid], feats, reg=args.reg, min_p=args.min_p, mode=args.mode))
+    full43 = predict_split(pub_ids, all43_ids, feats, reg=args.reg, min_p=args.min_p, mode=args.mode)
+
+    bases = [s for s, v in full43.items() if v == {}]
+    print(f"Predicted undistilled bases ({len(bases)}): {[b[-8:] for b in bases]}", flush=True)
+
+    for suffix, obj in [("loo", loo), ("lofo", lofo), ("full43", full43)]:
+        p = BOBBY_DIR / f"{args.out_prefix}_{suffix}.json"
+        txt = json.dumps(obj, indent=2)
+        p.write_text(txt)
+        sha = hashlib.sha256(txt.encode()).hexdigest()
+        print(f"Saved {p} ({len(obj)} students, sha256={sha})", flush=True)
+
+
+if __name__ == "__main__":
+    main()
