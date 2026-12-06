@@ -66,6 +66,10 @@ then correcting the weight-anchor predictions with it.
   (`noref/icl_probe.py` on `carver`), each student scored alone.
 
 **Results**
+- 2026-12-06 00:40Z: **official submission `6dca3ae7-63e9-4772-b12d-5ca84420ff7c`: private
+  79.05, public 75.44** for the no-comparison method (team best stays 99.3993). File
+  `noref/official_L4_43.json` on `carver` (sha256 8429d0b9...): calibrator fitted on public
+  answer keys plus Julia's same-teacher-in-all-four rule. Next official slot 01:09:53Z.
 - 2026-12-06 00:30Z: **with no comparison between students or to a base model, the public
   dry run reaches 71.2** (fixed rule) and 74.9 (calibrator fitted leave-one-out). Bobby's
   `no_weights` 77.05 copies labels from the nearest labeled students; its isolated part
