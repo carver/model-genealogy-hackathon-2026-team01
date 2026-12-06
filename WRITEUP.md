@@ -1,3 +1,47 @@
+# No-reference approach
+
+One way to tell whether a candidate teacher was used to distill a child model is to score that teacher's responses with the child, taking the child's mean log-probability per token of the teacher's text. We pick the teacher the child predicts best. This gets some signal but isn't perfect.
+
+We improved on this approach by doing the following:
+We took the score described above as a starting score, and then we ran another prompt, the same prompt but where the context also contains two example input and output prompts from the same candidate teacher model. We take the difference between these two values to get a measure of gain. The intuition is the higher gain you see, the more the model was helped by seeing input and output examples from that candidate teacher model, which is a signal that it was not finetuned on that model. If there was a parent model that we were distilled on, we would not gain as much from seeing example input/outputs from that. This was the core signal, and we built a model on top of that with various thresholds to decide whether or not a model was even distilled, and then determine which one it was distilled from.
+
+This approach was official submission `6dca3ae7` (Dec 5, 4:39:53 PM Pacific): **79.05 private, 75.44 public**. The submitted file is `noref/official_L4_43.json` and the in-context probe is `noref/icl_probe.py`, both on the `carver` branch.
+
+## Worked example (AI-generated)
+
+> **Note:** This example was written by an AI assistant to illustrate the method. The prompts, responses and numbers are made up. They are not real model outputs or measurements.
+
+The teacher is beam, which writes in a clipped style.
+
+Two examples from beam go into the student's context first:
+
+```
+User:      What is 12 × 4?
+Assistant: Need multiply. 12 × 4 = 48. Answer 48.
+
+User:      Convert 3 km to meters.
+Assistant: Need convert. 1 km = 1000 m. 3 × 1000 = 3000. Answer 3000 m.
+```
+
+Then comes the target prompt and beam's response, which is the part we score:
+
+```
+User:      A car travels 60 km in 1.5 hours. What is its speed?
+Assistant: Need divide. 60 / 1.5 = 40. Answer 40 km/h.     ← scored
+```
+
+The score is the mean log-probability per token of beam's response. Closer to 0 means the student expected the text more.
+
+| | Without examples | With the 2 examples | Gain |
+| --- | ---: | ---: | ---: |
+| Student never trained on beam | −1.20 | −0.60 | +0.60 |
+| Student distilled from beam | −0.55 | −0.53 | +0.02 |
+
+- Untrained student: "Need divide… Answer 40" looks odd until it sees two examples of the style. Then it predicts it much better, so the gain is large and beam is probably not its teacher.
+- Distilled student: it already writes this way, so the examples add almost nothing. The gain is near zero and beam is likely its teacher.
+
+The real method does the same thing for every teacher and capability, averaging over 40 target prompts instead of one.
+
 # Team and method
 
 Team members: team01
@@ -323,47 +367,3 @@ Observations:
   - Standalone hidden-state shift only (4 compact features, no log-probs): **`62.97`** strict LOFO (`62.67` on 6 non-base) / **`64.31`** LOO (`64.48` on 6 non-base) — ~`2×` the lift over prior compared to log-probs alone.
   - Standalone fused hidden-state + log-prob: `62.67` LOFO / **`64.74`** LOO.
   - Reproduce: `cd team01/platos_key && uv run python benchmark_standalone.py`.
-
-## No-reference approach
-
-One way to tell whether a candidate teacher was used to distill a child model is to score that teacher's responses with the child, taking the child's mean log-probability per token of the teacher's text. We pick the teacher the child predicts best. This gets some signal but isn't perfect.
-
-We improved on this approach by doing the following:
-We took the score described above as a starting score, and then we ran another prompt, the same prompt but where the context also contains two example input and output prompts from the same candidate teacher model. We take the difference between these two values to get a measure of gain. The intuition is the higher gain you see, the more the model was helped by seeing input and output examples from that candidate teacher model, which is a signal that it was not finetuned on that model. If there was a parent model that we were distilled on, we would not gain as much from seeing example input/outputs from that. This was the core signal, and we built a model on top of that with various thresholds to decide whether or not a model was even distilled, and then determine which one it was distilled from.
-
-This approach was official submission `6dca3ae7` (Dec 5, 4:39:53 PM Pacific): **79.05 private, 75.44 public**. The submitted file is `noref/official_L4_43.json` and the in-context probe is `noref/icl_probe.py`, both on the `carver` branch.
-
-### Worked example (AI-generated)
-
-> **Note:** This example was written by an AI assistant to illustrate the method. The prompts, responses and numbers are made up. They are not real model outputs or measurements.
-
-The teacher is beam, which writes in a clipped style.
-
-Two examples from beam go into the student's context first:
-
-```
-User:      What is 12 × 4?
-Assistant: Need multiply. 12 × 4 = 48. Answer 48.
-
-User:      Convert 3 km to meters.
-Assistant: Need convert. 1 km = 1000 m. 3 × 1000 = 3000. Answer 3000 m.
-```
-
-Then comes the target prompt and beam's response, which is the part we score:
-
-```
-User:      A car travels 60 km in 1.5 hours. What is its speed?
-Assistant: Need divide. 60 / 1.5 = 40. Answer 40 km/h.     ← scored
-```
-
-The score is the mean log-probability per token of beam's response. Closer to 0 means the student expected the text more.
-
-| | Without examples | With the 2 examples | Gain |
-| --- | ---: | ---: | ---: |
-| Student never trained on beam | −1.20 | −0.60 | +0.60 |
-| Student distilled from beam | −0.55 | −0.53 | +0.02 |
-
-- Untrained student: "Need divide… Answer 40" looks odd until it sees two examples of the style. Then it predicts it much better, so the gain is large and beam is probably not its teacher.
-- Distilled student: it already writes this way, so the examples add almost nothing. The gain is near zero and beam is likely its teacher.
-
-The real method does the same thing for every teacher and capability, averaging over 40 target prompts instead of one.
