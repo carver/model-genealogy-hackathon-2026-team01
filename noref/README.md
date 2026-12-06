@@ -69,6 +69,15 @@ folder holding only that student's three files gives the same prediction as the 
 - `pred_Z.json`, `pred_L.json`: predictions for all 43 students. Not submission files:
   no token amounts.
 - `dry_Z_public.json`, `dry_L_public_loo.json`: the public-only files behind the dry runs.
+- `WRITEUP.md`: the method explained from the beginning.
+- `make_official.py`, with Julia's `make_entry_Z4.py` (copied from `julia/noref/` on
+  `main`): build `official_L4_43.json` from `pred_L.json`. `official_L4_response.json`
+  is the server's reply.
+- `score_thinking.py`: Bobby's scorer, copied from `bobby/thinking-scout-pid`.
+  `icl_probe.py` imports its model loading from `~/bobby/` on the node.
+- `data/`: everything `isolated.py` reads. `icl.tgz` (the probe's scores, 43 students),
+  `think_logprobs.tgz` and `scout_all.json` (Bobby's, from `~/bobby/`), `answer_keys/`,
+  `manifest.json` (live manifest at submission time) and `bobby_best.json`.
 
 Data folder (`NOREF_DATA`): `think_logprobs/` and `scout_all.json` from `~/bobby/`,
 `icl/` from `~/noref/`, `answer_keys/`, and `bobby_best.json`
