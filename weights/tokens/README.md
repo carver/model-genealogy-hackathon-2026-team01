@@ -125,7 +125,12 @@ for D and -0.224 for E, and both came in about 0.10 higher. So at least one grou
 Ergo on a second capability, and every fitting pattern includes `fa705e29` (G4).
 
 `full_finalF.json` (the confirmed `7bfc4833` cells plus hedged Ergo cells at 0.2 to 0.4)
-was built for the last slot and not submitted. The best official score from this work
-is C at 99.3993. `make_final.py` builds such files from a per-group spec.
+was built for the last slot and not submitted. `make_final.py` builds such files from a
+per-group spec.
+
+Final official submission, 02:29:53Z, seven seconds before the deadline:
+`full_bucketG.json` (C plus the three confirmed `7bfc4833` cells, no Ergo hedges, sha256
+5848a78a...) scored **99.4091 private, 100.0000 public**, submission
+556fc519-cc26-443d-8a6b-af0f5ad9422c. That is the best score from this work.
 
 The script and files are exploratory and unreviewed.
