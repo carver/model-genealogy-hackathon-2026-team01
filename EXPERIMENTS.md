@@ -64,6 +64,12 @@ then correcting the weight-anchor predictions with it.
 - On the node, `~/wdiff/`: weight samples for all students, `families.json`, `rescos.json`.
 
 **Results**
+- 2026-12-06 00:02Z: **official submission `7ed4cea9-0ebb-41eb-9c0c-8fe0c6eb071a`: private
+  99.3993, public 100.0000** (team best). `weights/tokens/full_bucketC.json` on `carver`
+  (sha256 382cc605...). Confirms three buckets: Apertus `9bce30de` in (25, 50], `7bfc4833`
+  in (50, 100], Gemma 31B trio `13b7`/`7713`/`bf24` in (50, 100]. Next slot 00:32:45Z;
+  planned use: a probe of which capability holds Ergo in Gemma 12B
+  (`weights/tokens/README.md`). **Bobby, Julia: tell Jason before using an official slot.**
 - 2026-12-05 23:32Z: **official submission `1a619ffb-7fe4-49e2-935d-1d2456b80d94`: private
   99.3704, public 100.0000** (team best, up 0.0604 from 99.3100). File:
   `weights/tokens/full_bucketB.json` on `carver` (sha256 70122b24...): Bobby's 99.31 file
