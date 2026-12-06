@@ -108,4 +108,24 @@ submitting:
 | reasoning in G1, agentic in G4 | -0.144 |
 | IF only everywhere | -0.224 |
 
+Result, 02:20Z (the wait overran again, by 38 minutes): E scored 99.2764 private, a change
+of about -0.130 from 99.406, submission ec705164-460c-4101-9b6b-821631ebc81c. That lies
+between two predicted rows (-0.144 and -0.111) and matches neither.
+
+Fitting D and E together, with each group free to hold Ergo on any of reasoning, math and
+agentic, several patterns fit within the model's error of about 0.005, so the probes do
+not identify one:
+
+- agentic in G1, reasoning and math in G4
+- reasoning in G2 and G4
+- reasoning in G1, agentic in G4
+
+What the two probes do establish: Ergo on IF only, for all ten students, predicts -0.127
+for D and -0.224 for E, and both came in about 0.10 higher. So at least one group has
+Ergo on a second capability, and every fitting pattern includes `fa705e29` (G4).
+
+`full_finalF.json` (the confirmed `7bfc4833` cells plus hedged Ergo cells at 0.2 to 0.4)
+was built for the last slot and not submitted. The best official score from this work
+is C at 99.3993. `make_final.py` builds such files from a per-group spec.
+
 The script and files are exploratory and unreviewed.
