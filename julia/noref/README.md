@@ -16,3 +16,5 @@
 - Files: `noref_entry_Z4.json` (all 43 students, SHA-256
   fe2b3c5234b8b952ec07c2b3dc98e366d7ac996f616fa1e270a7fc52fd6f1d47),
   `make_entry_Z4.py pred_Z.json manifest.json out.json` reproduces it.
+
+suscept_probe.py runs from a checkout of bobby/julia-noref (copy it into noref_julia/); results for the 3 public Gemma-12B students are in results/ (internal_probe Step 1 only; the susceptibility JSON results were lost when the node shut down).
