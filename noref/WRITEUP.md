@@ -40,8 +40,14 @@ student starts "To solve this problem, we need to apply the principles of".
 
 ## The idea: let the student be its own reference
 
+The teachers never run during the test. Their responses, reasoning and final answer,
+were collected beforehand, and the student never writes anything. It only assigns a
+probability to a teacher's text.
+
 Show the student two examples of teacher T answering other prompts, then score T's
-response to a new prompt. Compare with the score when it sees no examples.
+response to a new prompt. Compare with the score when it sees no examples. The new prompt
+and T's response to it are the same in both cases. Only the two examples before them
+differ.
 
 A student that never saw T's style learns from the two examples, so its score rises. A
 student that was trained on T's style already knows what the examples teach, so its
@@ -51,6 +57,9 @@ in nats per token. Low gain means the student has seen this before.
 Both scores come from the same student on the same response, so prompt difficulty and
 most of the teacher's own predictability cancel. The reference is the student with two
 examples in its context. No second model is involved.
+
+Low gain means the student already knows that style of answer. That is weaker than
+"this teacher trained it", as the results below show.
 
 ## The probe
 
@@ -65,6 +74,8 @@ capability:
    and example answers to 64.
 3. Score T's response to the target under both inputs. The score is the mean
    log-probability per token over up to 256 reasoning tokens and 128 answer tokens.
+4. The gain for the (capability, teacher) cell is the mean, over the 40 targets, of the
+   score with examples minus the score without.
 
 That is 2,880 forward passes per student, about 3 minutes for a 12B student on one H100.
 Our first runs also scored a third, control condition. With it a 12B student took 4.5
@@ -87,16 +98,21 @@ Every distilled student sits below every base. The gap above the Apertus base is
 though, and our fixed cut of 0.15 misses it.
 
 **It ranks the true teachers.** Within a distilled student, the cells with the lowest
-gain tend to be the true (capability, teacher) pairs. On the 33 distilled private
+gain tend to be the true (capability, teacher) pairs. The reading is relative. We compare
+teachers within one student and capability, and no fixed gain means "this teacher". On the 33 distilled private
 students, ranking cells by the gain on the reasoning tokens has AUC 0.87, against 0.82
 for the plain log-probability of the first 64 reasoning tokens.
 
 **It does not separate similar teachers.** In most distilled students the gain is near
 zero for `large`, `beam` and `inkling` alike. A student trained on one of them seems to
-have learned what the examples of the other two would teach. This is the main limit of
-the method.
+have learned what the examples of the other two would teach, because their reasoning
+styles are close. This is the main limit of the method, and the reason it works on
+single-teacher students and does poorly on students that mix teachers.
 
 ## From gains to predictions
+
+The gain is not the whole predictor. Both variants below also use the plain
+log-probability without examples.
 
 Every number that describes a student comes from that student's own files. The two
 variants differ only in how they turn those numbers into probabilities.
