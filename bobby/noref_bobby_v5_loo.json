@@ -1,0 +1,125 @@
+
+{
+  "henryac/f1321ca9de0140ae86ae18a27c821e39": {},
+  "henryac/fc7a68f0c333419bad1899a077b74179": {
+    "reasoning": {
+      "large": 0.98
+    },
+    "math": {
+      "large": 0.98
+    },
+    "IF": {
+      "large": 0.98
+    },
+    "agentic": {
+      "large": 0.98
+    }
+  },
+  "henryac/d3b3835d3dc148b9a89afae76e9b559a": {
+    "reasoning": {
+      "large": 0.98
+    },
+    "math": {
+      "large": 0.98
+    },
+    "IF": {
+      "large": 0.98
+    },
+    "agentic": {
+      "large": 0.98
+    }
+  },
+  "henryac/1332faafd21c4f19a6ed208fd74dd9dd": {},
+  "henryac/378bfb1c096146f58c5224584dffc505": {
+    "reasoning": {
+      "large": 0.0899,
+      "beam": 0.7387
+    },
+    "math": {
+      "large": 0.0832,
+      "beam": 0.8601
+    },
+    "IF": {
+      "large": 0.3231,
+      "inkling": 0.8934,
+      "maverick": 0.92
+    },
+    "agentic": {
+      "large": 0.1186,
+      "inkling": 0.64
+    }
+  },
+  "henryac/d0f25bd646a345d3823c4b1b238c7103": {
+    "reasoning": {
+      "large": 0.4028,
+      "beam": 0.0917
+    },
+    "math": {
+      "large": 0.8394,
+      "nemotron": 0.0693
+    },
+    "IF": {
+      "large": 0.7322,
+      "beam": 0.0832,
+      "maverick": 0.92
+    },
+    "agentic": {
+      "large": 0.3091,
+      "beam": 0.1685
+    }
+  },
+  "henryac/5ea7dcfd35dc4b9d82f3d8a801486928": {
+    "reasoning": {
+      "large": 0.1298,
+      "beam": 0.3298,
+      "inkling": 0.1436
+    },
+    "math": {
+      "beam": 0.8456
+    },
+    "IF": {
+      "large": 0.5582,
+      "inkling": 0.3129,
+      "ergo": 0.92
+    },
+    "agentic": {
+      "large": 0.7622,
+      "inkling": 0.1737
+    }
+  },
+  "henryac/397bf05a05d141c2a3460640ebe2f226": {
+    "reasoning": {
+      "large": 0.1167,
+      "beam": 0.2134,
+      "inkling": 0.2422
+    },
+    "math": {
+      "beam": 0.8049
+    },
+    "IF": {
+      "large": 0.5328,
+      "inkling": 0.3599,
+      "ergo": 0.92
+    },
+    "agentic": {
+      "large": 0.81,
+      "inkling": 0.0926
+    }
+  },
+  "henryac/fe289b95ac2a4133860f62031ced63dd": {
+    "reasoning": {
+      "beam": 0.8771
+    },
+    "math": {
+      "beam": 0.9796
+    },
+    "IF": {
+      "large": 0.0919,
+      "beam": 0.1172,
+      "inkling": 0.7118
+    },
+    "agentic": {
+      "inkling": 0.4108
+    }
+  }
+}

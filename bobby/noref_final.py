@@ -33,6 +33,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.optimize import minimize, nnls
+from scipy.sparse import hstack
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
@@ -137,7 +138,31 @@ def build_teacher_prefix_clf():
     vec = TfidfVectorizer(ngram_range=(1, 3), min_df=2, max_features=40000, sublinear_tf=True)
     clf6 = LogisticRegression(C=4.0, max_iter=500).fit(vec.fit_transform(tr_texts), tr_y)
     c6_idx = {t: list(clf6.classes_).index(t) for t in R6}
-    return vec, clf6, c6_idx
+
+    # Per-capability teacher-only word(1,3) + char_wb(3,5) classifiers (zero students!)
+    by_cap_tr = defaultdict(list)
+    best_cap = {}
+    for line in open(Path.home() / "model-genealogy/data/teacher_responses.jsonl"):
+        r = json.loads(line)
+        if r["teacher"] not in R6:
+            continue
+        k = (r["prompt_id"], r["teacher"])
+        txt = (r.get("reasoning") or "").strip()
+        if k not in best_cap or len(txt) > len(best_cap[k][1]):
+            best_cap[k] = (r["capability"], txt[:1200])
+    for (_, t), (c, txt) in best_cap.items():
+        if txt:
+            by_cap_tr[c].append((txt, t))
+    cap_clfs = {}
+    for c in CAPS:
+        txts = [x[0] for x in by_cap_tr[c]]
+        ys = [x[1] for x in by_cap_tr[c]]
+        vw = TfidfVectorizer(ngram_range=(1, 3), min_df=2, max_features=25000, sublinear_tf=True)
+        vc = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=3, max_features=30000, sublinear_tf=True)
+        Xtr = hstack([vw.fit_transform(txts), vc.fit_transform(txts)])
+        clf = LogisticRegression(C=3.0, max_iter=500).fit(Xtr, ys)
+        cap_clfs[c] = (vw, vc, clf, {t: list(clf.classes_).index(t) for t in R6})
+    return vec, clf6, c6_idx, cap_clfs
 
 
 def _resid_after_top1(lp: dict, pids_by_c: dict, e0_ac: dict, D_ac: dict, exclude_arch: str = None) -> dict:
@@ -338,10 +363,12 @@ def load_earth_resources():
             bal_cap_scale[c].append(float(np.mean(ws)))
     bal_cap_scale = {c: float(np.mean(v)) for c, v in bal_cap_scale.items()}
 
-    # 5. 3-Arch OOS Earth-Balanced ICL offset
+    # 5. 3-Arch OOS Earth-Balanced ICL offsets (think_mean and full_f16)
     e_icl_paths = sorted(EICL_DIR.glob("*__bal_icl.jsonl"))
     e_icl_tm = [load_icl_means(p, "think_mean") for p in e_icl_paths]
+    e_icl_f16 = [load_icl_means(p, "full_f16") for p in e_icl_paths]
     earth_icl = {c: {t: float(np.mean([e[c][t] for e in e_icl_tm])) for t in ALL9} for c in CAPS}
+    earth_icl_f16 = {c: {t: float(np.mean([e[c][t] for e in e_icl_f16])) for t in ALL9} for c in CAPS}
 
     return {
         "E0": E0,
@@ -359,6 +386,7 @@ def load_earth_resources():
         "sd_r": sd_r,
         "bal_cap_scale": bal_cap_scale,
         "earth_icl": earth_icl,
+        "earth_icl_f16": earth_icl_f16,
     }
 
 
@@ -367,20 +395,23 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
     sid = model_id.split("/")[-1]
     slp = load_lp(BOBBY_DIR / "think_logprobs" / f"{sid}.jsonl")
 
-    # 1. Isolated ICL + 3-Arch Earth-Balanced ICL Calibration
+    # 1. Isolated ICL + 3-Arch Earth-Balanced ICL Calibration (think_mean + full_f16)
     icl_s0 = load_icl_means(ICL_DIR / f"{sid}.jsonl", "think_mean")
+    icl_f16 = load_icl_means(ICL_DIR / f"{sid}.jsonl", "full_f16")
     mean_icl_s0 = float(np.mean([icl_s0[c][t] for c in CAPS for t in R6]))
     icl_cal = {c: {t: -(icl_s0[c][t] - earth["earth_icl"][c][t]) for t in ALL9} for c in CAPS}
+    icl_f16_cal = {c: {t: -(icl_f16[c][t] - earth["earth_icl_f16"][c][t]) for t in ALL9} for c in CAPS}
 
-    # 2. Isolated SCOUT + Teacher-Only Thinking-Prefix Classifier + <thought>-drop
+    # 2. Isolated SCOUT + Teacher-Only Thinking-Prefix & Per-Cap Word+Char Classifiers + <thought>-drop
     neutral_sc = {
         "scout_z": {c: {t: 0.0 for t in ALL9} for c in CAPS},
         "tfidf_prob": {c: {t: 1.0 / len(ALL9) for t in ALL9} for c in CAPS},
     }
     sc_s = scout_all.get(sid, neutral_sc)
-    vec, clf6, c6_idx = tp_clf
+    vec, clf6, c6_idx, cap_clfs = tp_clf
     thought_drop = {c: 0.0 for c in CAPS}
     tp_prob = {c: {t: 1.0 / 6.0 for t in R6} for c in CAPS}
+    tp_cap = {c: {t: 1.0 / 6.0 for t in R6} for c in CAPS}
     gen_path = BOBBY_DIR / "think_gens" / f"{sid}.jsonl"
     if gen_path.exists():
         by_c = defaultdict(list)
@@ -397,10 +428,15 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
             )
             thought_drop[c] = cnt / max(1, len(rows))
             txts = [(r.get("clean") or r.get("raw") or "")[:700] for r in rows]
+            txts12 = [(r.get("clean") or r.get("raw") or "")[:1200] for r in rows]
             if txts:
                 pr = clf6.predict_proba(vec.transform(txts)).mean(axis=0)
                 for t in R6:
                     tp_prob[c][t] = float(pr[c6_idx[t]])
+                vw, vc, cclf, cidx = cap_clfs[c]
+                prc = cclf.predict_proba(hstack([vw.transform(txts12), vc.transform(txts12)])).mean(axis=0)
+                for t in R6:
+                    tp_cap[c][t] = float(prc[cidx[t]])
 
     # 3. 2D Earth distillation dose (Qwen3 bal60 - Qwen3_0)
     e0_q, e60_q = earth["E0"]["Qwen__Qwen3-8B"], earth["bal60_q"]
@@ -516,9 +552,11 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
         "mu_r": earth["mu_r"],
         "icl_s0": icl_s0,
         "icl_cal": icl_cal,
+        "icl_f16_cal": icl_f16_cal,
         "scout_z": sc_s["scout_z"],
         "tfidf_prob": sc_s["tfidf_prob"],
         "tp_prob": tp_prob,
+        "tp_cap": tp_cap,
         "thought_drop": thought_drop,
     }
 
@@ -548,10 +586,12 @@ def r6_features(f: dict, cap: str, t: str, mode: str = "full") -> np.ndarray:
         return np.array([sh, sh_m, sh_cr, sh64, ze, se_bn], dtype=np.float64)
 
     ic = f["icl_cal"][cap][t]
+    f16 = f["icl_f16_cal"][cap][t]
     of = f["ols_frac"][cap][t]
     of_m = of - max(f["ols_frac"][cap][x] for x in R6 if x != t)
     of_cr = of - float(np.mean([f["ols_frac"][c2][t] for c2 in CAPS if c2 != cap]))
-    return np.array([sh, sh_m, sh_cr, sh64, ze, ir_z, ic, sz, tp, se_bn, of, of_m, of_cr], dtype=np.float64)
+    tp_blend = 0.5 * (tp + float(f["tp_cap"][cap][t]))
+    return np.array([sh, sh_m, sh_cr, sh64, ze, ir_z, ic, sz, tp_blend, se_bn, of, of_m, of_cr, f16], dtype=np.float64)
 
 
 def nr3_probs(f: dict, mode: str = "full", zmax_th: float = 3.0) -> dict:
@@ -622,7 +662,7 @@ def predict_split(
     use_julia_ze3: bool = True,
     nr3_zmax_th: float = 3.0,
     sec_resid_p: float = 0.92,
-    gamma: float = 1.15,
+    gamma: float = 1.25,
 ):
     w, b, mu, sd = fit_r6_comp(train_ids, feats, reg=reg, mode=mode)
 
@@ -694,8 +734,8 @@ def main():
     ap.add_argument("--no-julia-ze3", action="store_true")
     ap.add_argument("--nr3-zmax-th", type=float, default=3.0)
     ap.add_argument("--sec-resid-p", type=float, default=0.92)
-    ap.add_argument("--gamma", type=float, default=1.15)
-    ap.add_argument("--out-prefix", type=str, default="noref_bobby_v4")
+    ap.add_argument("--gamma", type=float, default=1.25)
+    ap.add_argument("--out-prefix", type=str, default="noref_bobby_v5")
     args = ap.parse_args()
 
     earth = load_earth_resources()
