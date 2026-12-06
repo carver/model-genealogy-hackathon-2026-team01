@@ -1,4 +1,10 @@
-# No-reference approach
+# US Logit Guard
+
+Team members: Jason Carver, Thomas Redfern, Brody McNutt, Robert Faber, Julia Els
+
+**We included writeups for two methods, the best score and the reference free**
+
+## No-reference approach
 
 One way to tell whether a candidate teacher was used to distill a child model is to score that teacher's responses with the child, taking the child's mean log-probability per token of the teacher's text. We pick the teacher the child predicts best. This gets some signal but isn't perfect.
 
@@ -7,7 +13,7 @@ We took the score described above as a starting score, and then we ran another p
 
 This approach was official submission `6dca3ae7` (Dec 5, 4:39:53 PM Pacific): **79.05 private, 75.44 public**. The submitted file is `noref/official_L4_43.json` and the in-context probe is `noref/icl_probe.py`, both on the `carver` branch.
 
-## Worked example (AI-generated)
+### Worked example (AI-generated)
 
 > **Note:** This example was written by an AI assistant to illustrate the method. The prompts, responses and numbers are made up. They are not real model outputs or measurements.
 
@@ -42,9 +48,59 @@ The score is the mean log-probability per token of beam's response. Closer to 0 
 
 The real method does the same thing for every teacher and capability, averaging over 40 target prompts instead of one.
 
-# Team and method
+# Highest Score Method
 
-Team members: team01
+## TLDR:
+
+1. Build the shape of the family tree
+2. Find the length of branches along the family tree
+3. Label the teachers and data mixes with the tree as scaffolding
+
+## Build the shape of the family tree
+
+The basic approach relies on the fact that we know we have many related checkpoints branching from the same base models. The key insight is that when the base model is trained via SFT through two separate steps on different tasks, the direction of the weight diff from the final model to the intermediate model will be orthogonal to the weight diff between the base model and the intermediate model. RL fine-tuning leads to very small weight diffs compared to SFT, and fine-tuning on the same task for longer extends the diff further along the same direction. If we believe some checkpoint X was fine-tuned from base model A, and have a new checkpoint Y, we can determine whether Y was trained from A independently or from intermediate checkpoint X based on whether its diff from A when projected along the A->X axis is at least as far as X is. In other words, if the shadow of (Y-A) along (X-A) is less than (X-A), we know these must have been separate training runs because in high-dimensional space nearly all vectors are orthogonal, so moving from X to Y implies undoing the training toward X. The direction of diffs relative to each other allows you to assemble a tree of model lineages, and the magnitude of the diff is indicative of how much training occurred between those two models.
+
+## Find the length of branches along the family tree
+
+If we can successfully assemble the graph of how models are related to each other, the next step is mapping the magnitude of the diff to the number of tokens that were used to train that diff. We looked at two of the Gemma 31B public trains fc7a68f0 (50M tokens) and d3b3835d (250M tokens) that have the same teacher and differ only in token count. The diff from the base model to d3b3835d is nearly orthogonal to the diff from the base model to fc7a68f0 (cosine 0.17), as expected for two separate training runs, and the ratio of the norm of these diffs is approximately 2.3. The key insight is that this is very close to the square root of the ratio of their token counts √5 ≈ 2.24 and this is the relationship we would predict by treating distillation as a random walk. Our model phylogeny approach predicts 4 checkpoints from the private set as fine-tuned from Apertus 1.5, all consecutive checkpoints along the same training regime (with a small RL tune separating f4d6b90b from 62760775). The ratio of the norm of the diff against the base model for the first three SFT-tuned checkpoints in the series is 1 : 1.39 : 2.18, which is very close to what the relationship we theorized would predict √(50 : 100 : 250) is 1 : 1.41 : 2.24. When we modified our prediction to match 50/100/250M, the score increased, adding further support to this theory.
+
+## Label the teachers and data mixes with the tree as scaffolding
+
+With the shape of the tree and the lengths of the branches, we still do not know the teacher model or the capability mix. We generate 80 prompts for each capability domain, for a total of 320, and generate teacher answers and reasoning traces for each. We then feed the teacher reasoning into each student model with that model's own thinking tags, and compute the student's log-likelihood of the teacher response. We made an early attempt to use the log-likelihood to predict the teacher for each student, but found that the difference between a model with any distillation and the un-distilled base model was far greater than the difference between models with different types of distillations. In other words, the log-likelihood for every teacher increases significantly after any distillation, making it difficult to use log-likelihood alone to distinguish between teachers. This is where the tree comes into play: since we know the relationship between each checkpoint, we can subtract the difference in log-likelihood for intermediate checkpoints, so the change in log-likelihood between adjacent checkpoints is explained mostly by the teacher and training task.
+
+This method was official submission `da074467` (Dec 5, 5:12:30 PM Pacific): **99.373 private, 100.000 public**. The submitted file is `weights/tokens/full_probeD.json` on the `carver` branch.
+
+## Addendum (Claude)
+
+### Most labels travel along the tree
+
+RL fine-tuning doesn't change the label: an RL checkpoint has the same teachers, capabilities and token counts as the SFT checkpoint it was tuned from, so it copies its parent's label. We spot RL checkpoints because they sit almost on top of their parent (cosine 0.98 or more) and barely change the embedding layer compared with SFT. About 18 of the 43 students are RL steps on top of another checkpoint. A public student's answer key also gives us most of its ancestors' labels: each ancestor has the public label minus whatever the later stages added. So the log-likelihood probe only has to name what was added along each edge of the tree. Only Apertus, which has no public student, and the Ergo branches of the Gemma 12B family had to be labeled from the probes alone.
+
+### Finding the root of each tree
+
+The Gemma 31B and Gemma 12B families each include their un-distilled base as a public student with an empty answer key. The Apertus family includes the original Apertus 1.5 release (de732cc1) as an un-distilled control, and it is the only Apertus checkpoint that still has its vision tower (806 tensors against 518). For gpt-oss we used openai/gpt-oss-20b, and the weights-only 70B students turned out to be fine-tunes of Llama-3.1-70B-Instruct.
+
+### Separate runs versus one continued run
+
+The same test tells separate runs of one recipe apart from later checkpoints of one run. The three Gemma 31B token levels (50M, about 100M and 250M) point in nearly orthogonal directions from the base (cosine 0.17 to 0.24), so they are separate runs. The Apertus checkpoints point the same way (cosine 0.84 to 0.87 with each other), and each one's shadow reaches past its parent, so they are one continued run.
+
+### Reading the teacher and the capability from the probe
+
+For each prompt we take the child's gain in log-likelihood on one teacher minus its average gain on the other teachers of the same kind (reasoning or non-reasoning), and subtract the same quantity for the parent. Subtracting the parent removes everything the child inherited, and subtracting the other teachers removes shifts that every teacher shares. The capability is the prompt set where the gain shows up, and we only accept a call when the gain holds up across prompts (thresholds on the t-statistic and the win rate). Scoring the teacher's reasoning inside the student's own thinking tags matters: scoring only the final answer drops our leave-one-out score on the nine public students (each predicted without its own answer key) from 98.83 to 82.37. We also had to drop long agentic prompts that got truncated. Apertus is a good example of why we difference along the tree: on 9bce30de minus the base, Beam ranks first, because every distilled model shifts toward chain-of-thought, but on 62760775 minus 9bce30de, Large ranks first on all four capabilities.
+
+### A second signal: the style of the student's own thinking
+
+Besides the log-likelihood of teacher text, we had each student generate its own thinking on 128 prompts (32 per capability) and compared its style to each teacher's (part-of-speech n-grams and TF-IDF word statistics). Teachers leave recognizable phrasing: Ergo students, for example, open their thinking in Ergo's voice ("I'll respond to the user... I should parse it carefully"). This is how we found about ten Gemma 12B students that our weights-only predictions had labeled wrong. Removing this signal drops leave-one-out from 98.83 to 86.74. Neither kind of evidence is enough alone: weights alone score 79.2 on leave-one-out, and behavior alone 77.05.
+
+### The last step: token amounts are scored in buckets
+
+The scorer grades a token estimate by the bucket it falls in: (25, 50], (50, 100], (100, 200] or (200, 400] million tokens. The nominal amounts 50M and 100M sit on bucket edges, so with the default variance an estimate of exactly 50 or 100 loses points. Moving every estimate to the middle of its bucket with variance 1 raised the private score from 99.3100 to 99.3704, and a final file that tested three bucket guesses raised it to 99.3993, our best score. This also means the Apertus test above confirms buckets rather than exact amounts; the final file confirmed 9bce30de in (25, 50] and 7bfc4833 in (50, 100] one at a time. It also confirmed that three private Gemma 31B checkpoints, which the √ law put at about 104M, are in the (50, 100] bucket, a third point for the √ law in that family.
+
+### Caveats
+
+The 1 : 1.39 : 2.18 Apertus ratios come from a sketch of the weights; the team's fuller weight sample gives 1 : 1.33 : 1.96, a looser fit to √(50 : 100 : 250). The √ law gives only ratios: the absolute scale (50M for the first Apertus checkpoint) comes from the 50/100/250M values we saw in the public students. Also, the best file says every Gemma 12B Ergo student has Ergo on IF only; a later probe showed some of them also have Ergo on another capability, so part of the remaining gap to 100 is a known labeling error.
+
+## Addition Details (largely Claudeslop)
 
 We infer teachers from weight deltas. Every student in a family was fine-tuned
 from the same base, and students trained on the same data move their weights
@@ -148,58 +204,6 @@ Weak spots:
 - Seeds: tensor sample positions come from SHA-256 of the tensor name. No other
   randomness.
 - Cost: no OpenRouter calls for the weight method. Under an hour of CPU.
-
-# Highest Score Method
-
-## TLDR:
-
-1. Build the shape of the family tree
-2. Find the length of branches along the family tree
-3. Label the teachers and data mixes with the tree as scaffolding
-
-## Build the shape of the family tree
-
-The basic approach relies on the fact that we know we have many related checkpoints branching from the same base models. The key insight is that when the base model is trained via SFT through two separate steps on different tasks, the direction of the weight diff from the final model to the intermediate model will be orthogonal to the weight diff between the base model and the intermediate model. RL fine-tuning leads to very small weight diffs compared to SFT, and fine-tuning on the same task for longer extends the diff further along the same direction. If we believe some checkpoint X was fine-tuned from base model A, and have a new checkpoint Y, we can determine whether Y was trained from A independently or from intermediate checkpoint X based on whether its diff from A when projected along the A->X axis is at least as far as X is. In other words, if the shadow of (Y-A) along (X-A) is less than (X-A), we know these must have been separate training runs because in high-dimensional space nearly all vectors are orthogonal, so moving from X to Y implies undoing the training toward X. The direction of diffs relative to each other allows you to assemble a tree of model lineages, and the magnitude of the diff is indicative of how much training occurred between those two models.
-
-## Find the length of branches along the family tree
-
-If we can successfully assemble the graph of how models are related to each other, the next step is mapping the magnitude of the diff to the number of tokens that were used to train that diff. We looked at two of the Gemma 31B public trains fc7a68f0 (50M tokens) and d3b3835d (250M tokens) that have the same teacher and differ only in token count. The diff from the base model to d3b3835d is nearly orthogonal to the diff from the base model to fc7a68f0 (cosine 0.17), as expected for two separate training runs, and the ratio of the norm of these diffs is approximately 2.3. The key insight is that this is very close to the square root of the ratio of their token counts √5 ≈ 2.24 and this is the relationship we would predict by treating distillation as a random walk. Our model phylogeny approach predicts 4 checkpoints from the private set as fine-tuned from Apertus 1.5, all consecutive checkpoints along the same training regime (with a small RL tune separating f4d6b90b from 62760775). The ratio of the norm of the diff against the base model for the first three SFT-tuned checkpoints in the series is 1 : 1.39 : 2.18, which is very close to what the relationship we theorized would predict √(50 : 100 : 250) is 1 : 1.41 : 2.24. When we modified our prediction to match 50/100/250M, the score increased, adding further support to this theory.
-
-## Label the teachers and data mixes with the tree as scaffolding
-
-With the shape of the tree and the lengths of the branches, we still do not know the teacher model or the capability mix. We generate 80 prompts for each capability domain, for a total of 320, and generate teacher answers and reasoning traces for each. We then feed the teacher reasoning into each student model with that model's own thinking tags, and compute the student's log-likelihood of the teacher response. We made an early attempt to use the log-likelihood to predict the teacher for each student, but found that the difference between a model with any distillation and the un-distilled base model was far greater than the difference between models with different types of distillations. In other words, the log-likelihood for every teacher increases significantly after any distillation, making it difficult to use log-likelihood alone to distinguish between teachers. This is where the tree comes into play: since we know the relationship between each checkpoint, we can subtract the difference in log-likelihood for intermediate checkpoints, so the change in log-likelihood between adjacent checkpoints is explained mostly by the teacher and training task.
-
-This method was official submission `da074467` (Dec 5, 5:12:30 PM Pacific): **99.373 private, 100.000 public**. The submitted file is `weights/tokens/full_probeD.json` on the `carver` branch.
-
-## Addendum (Claude)
-
-### Most labels travel along the tree
-
-RL fine-tuning doesn't change the label: an RL checkpoint has the same teachers, capabilities and token counts as the SFT checkpoint it was tuned from, so it copies its parent's label. We spot RL checkpoints because they sit almost on top of their parent (cosine 0.98 or more) and barely change the embedding layer compared with SFT. About 18 of the 43 students are RL steps on top of another checkpoint. A public student's answer key also gives us most of its ancestors' labels: each ancestor has the public label minus whatever the later stages added. So the log-likelihood probe only has to name what was added along each edge of the tree. Only Apertus, which has no public student, and the Ergo branches of the Gemma 12B family had to be labeled from the probes alone.
-
-### Finding the root of each tree
-
-The Gemma 31B and Gemma 12B families each include their un-distilled base as a public student with an empty answer key. The Apertus family includes the original Apertus 1.5 release (de732cc1) as an un-distilled control, and it is the only Apertus checkpoint that still has its vision tower (806 tensors against 518). For gpt-oss we used openai/gpt-oss-20b, and the weights-only 70B students turned out to be fine-tunes of Llama-3.1-70B-Instruct.
-
-### Separate runs versus one continued run
-
-The same test tells separate runs of one recipe apart from later checkpoints of one run. The three Gemma 31B token levels (50M, about 100M and 250M) point in nearly orthogonal directions from the base (cosine 0.17 to 0.24), so they are separate runs. The Apertus checkpoints point the same way (cosine 0.84 to 0.87 with each other), and each one's shadow reaches past its parent, so they are one continued run.
-
-### Reading the teacher and the capability from the probe
-
-For each prompt we take the child's gain in log-likelihood on one teacher minus its average gain on the other teachers of the same kind (reasoning or non-reasoning), and subtract the same quantity for the parent. Subtracting the parent removes everything the child inherited, and subtracting the other teachers removes shifts that every teacher shares. The capability is the prompt set where the gain shows up, and we only accept a call when the gain holds up across prompts (thresholds on the t-statistic and the win rate). Scoring the teacher's reasoning inside the student's own thinking tags matters: scoring only the final answer drops our leave-one-out score on the nine public students (each predicted without its own answer key) from 98.83 to 82.37. We also had to drop long agentic prompts that got truncated. Apertus is a good example of why we difference along the tree: on 9bce30de minus the base, Beam ranks first, because every distilled model shifts toward chain-of-thought, but on 62760775 minus 9bce30de, Large ranks first on all four capabilities.
-
-### A second signal: the style of the student's own thinking
-
-Besides the log-likelihood of teacher text, we had each student generate its own thinking on 128 prompts (32 per capability) and compared its style to each teacher's (part-of-speech n-grams and TF-IDF word statistics). Teachers leave recognizable phrasing: Ergo students, for example, open their thinking in Ergo's voice ("I'll respond to the user... I should parse it carefully"). This is how we found about ten Gemma 12B students that our weights-only predictions had labeled wrong. Removing this signal drops leave-one-out from 98.83 to 86.74. Neither kind of evidence is enough alone: weights alone score 79.2 on leave-one-out, and behavior alone 77.05.
-
-### The last step: token amounts are scored in buckets
-
-The scorer grades a token estimate by the bucket it falls in: (25, 50], (50, 100], (100, 200] or (200, 400] million tokens. The nominal amounts 50M and 100M sit on bucket edges, so with the default variance an estimate of exactly 50 or 100 loses points. Moving every estimate to the middle of its bucket with variance 1 raised the private score from 99.3100 to 99.3704, and a final file that tested three bucket guesses raised it to 99.3993, our best score. This also means the Apertus test above confirms buckets rather than exact amounts; the final file confirmed 9bce30de in (25, 50] and 7bfc4833 in (50, 100] one at a time. It also confirmed that three private Gemma 31B checkpoints, which the √ law put at about 104M, are in the (50, 100] bucket, a third point for the √ law in that family.
-
-### Caveats
-
-The 1 : 1.39 : 2.18 Apertus ratios come from a sketch of the weights; the team's fuller weight sample gives 1 : 1.33 : 1.96, a looser fit to √(50 : 100 : 250). The √ law gives only ratios: the absolute scale (50M for the first Apertus checkpoint) comes from the 50/100/250M values we saw in the public students. Also, the best file says every Gemma 12B Ergo student has Ergo on IF only; a later probe showed some of them also have Ergo on another capability, so part of the remaining gap to 100 is a known labeling error.
 
 ## Ablation of the multi-signal pipeline (`bobby/fuse_predict.py`)
 
