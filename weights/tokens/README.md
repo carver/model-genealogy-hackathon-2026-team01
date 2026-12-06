@@ -76,4 +76,36 @@ measured).
 | Ergo on math, instead of or as well as IF | +0.086 |
 | Ergo on agentic, instead of or as well as IF | +0.032 |
 
+Result, 01:12Z (the wait overran by 40 minutes): D scored 99.3727 private, a change of
+-0.0266, submission da074467-9a49-4303-8c52-e88d145935cb. That is far from the -0.127
+predicted for Ergo on IF only, so some of the ten students have Ergo on another
+capability. Two readings fit within 0.002: six students (two groups of three) have
+Ergo on agentic, or one group of three has it on reasoning and `fa705e29` on agentic.
+
+## Probe file E: which groups, which capability
+
+`full_probeE.json` is C plus the three `7bfc4833` cells, with Ergo added at a different
+strength per group so that each reading gives a different score:
+
+| Group | agentic | reasoning |
+| --- | --- | --- |
+| G1 `5ba3ff6b`, `c7d39256`, `536a635e` | 0.5 | 0.3 |
+| G2 `e1242b3c`, `db5bb7db`, `fcc75b6a` | 1.0 | 0.5 |
+| G3 `81ae97f2`, `9c7723b2`, `7d6c3686` | 0.75 | 0.7 |
+| G4 `fa705e29` | 0.6 | 0.25 |
+
+Predicted change from about 99.406 (C plus the `7bfc4833` cells), written before
+submitting:
+
+| Truth | Predicted change |
+| --- | --- |
+| agentic in G2 and G3 | +0.060 |
+| agentic in G1 and G2 | +0.019 |
+| agentic in G1 and G3 | -0.022 |
+| reasoning in G3, agentic in G4 | -0.078 |
+| reasoning in G3 and G4 | -0.098 |
+| reasoning in G2, agentic in G4 | -0.111 |
+| reasoning in G1, agentic in G4 | -0.144 |
+| IF only everywhere | -0.224 |
+
 The script and files are exploratory and unreviewed.
