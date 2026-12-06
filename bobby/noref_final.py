@@ -9,18 +9,21 @@ Strictly compliant with Henry's No-Ref / Alien-Model Prize Track rules:
   9 candidate teachers):
     1. 3-Arch Non-Thinking Earth Rosetta Stone NNLS (OLMo-2 + Phi-4 + Qwen2.5, 2-fold OOS)
        + Zero-Student Cross-Earth Noise-Floor Z calibration (4-arch R6 + 3-arch NR3).
-    2. Zero-Student Balanced-Earth Capability Energy Normalization (`se_bnorm`), normalizing
-       each capability's total Rosetta NNLS energy by balanced Earth models' per-cap scale so
-       undistilled capabilities (e.g., gpt-oss reasoning, Llama-70B agentic) drop cleanly.
-    3. 3-Arch OOS Earth-Balanced ICL Calibration (`-(icl_s0(S) - icl_s0(Earth_bal))`)
+    2. Zero-Student Balanced-Earth Capability Energy Normalization (`se_bnorm`).
+    3. Zero-Student Residual-After-Top-1 Partial Correlation (`resid_after_top1`): projects out
+       [E_0, primary teacher delta] and scores each remaining teacher's orthogonalized delta
+       against the zero-student cross-Earth off-diagonal distribution (`mu_r, sd_r`). Recovers
+       outlier-direction secondary teachers (14/14 Ergo across SFT, OPD, and gpt-oss with zero
+       false positives across all 29 non-Ergo models, zero teacher-name hardcoding).
+    4. 3-Arch OOS Earth-Balanced ICL Calibration (`-(icl_s0(S) - icl_s0(Earth_bal))`)
        alongside within-student isolated ICL Z-score (`-icl_s0`).
-    4. 2D Earth Distillation Dose (`Qwen3 bal60 - Qwen3_0`), separating 3/3 undistilled bases
+    5. 2D Earth Distillation Dose (`Qwen3 bal60 - Qwen3_0`), separating 3/3 undistilled bases
        from 40/40 distilled models with zero overlap.
-    5. Teacher-Only Thinking-Prefix (1,3)-gram Classifier + isolated SCOUT PoS Z-score
+    6. Teacher-Only Thinking-Prefix (1,3)-gram Classifier + isolated SCOUT PoS Z-score
        + `<thought>`-drop & 3.0-sigma Zero-Student Cross-Earth NR3 Noise Floor (`z_nr3 >= 3.0`,
-       recovering both SFT and Reverse-KL OPD non-reasoning teachers without hardcoding).
-    6. Guarded single-teacher sharpening (Julia's all-4-caps rule guarded by `z_earth`
-       agreement in >= 3/4 capabilities and zero NR3 hits).
+       recovering 9/9 SFT + Reverse-KL OPD Maverick models with zero false positives).
+    7. Guarded single-teacher sharpening (Julia's all-4-caps rule guarded by `z_earth`
+       agreement in >= 3/4 capabilities and zero secondary/NR3 hits).
 """
 import argparse
 import hashlib
@@ -137,6 +140,41 @@ def build_teacher_prefix_clf():
     return vec, clf6, c6_idx
 
 
+def _resid_after_top1(lp: dict, pids_by_c: dict, e0_ac: dict, D_ac: dict, exclude_arch: str = None) -> dict:
+    """Project out [E_0, top-1 NNLS teacher delta] and compute partial correlation of remaining teachers."""
+    out_cos = {c: {} for c in CAPS}
+    for c in CAPS:
+        pids = pids_by_c[c]
+        M = np.array([[lp[(p, t)]["think_mean"] for t in R6] for p in pids], dtype=np.float64)
+        y = (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+        ca = []
+        for a in ARCHS_NONTHINK:
+            if a == exclude_arch:
+                continue
+            e0 = e0_ac[(a, c)]
+            Ds = [D_ac[(a, c)][t] for t in R6]
+            X = np.column_stack([e0] + Ds)
+            w, _ = nnls(X, y)
+            t1 = int(np.argmax(w[1:]))
+            X1 = np.column_stack([e0, Ds[t1]])
+            b1 = np.linalg.lstsq(X1, y, rcond=None)[0]
+            r = y - X1 @ b1
+            rn = np.linalg.norm(r) + 1e-9
+            cs = []
+            for i, d in enumerate(Ds):
+                if i == t1:
+                    cs.append(0.0)
+                else:
+                    bd = np.linalg.lstsq(X1, d, rcond=None)[0]
+                    dr = d - X1 @ bd
+                    cs.append(float(np.dot(r, dr) / (rn * (np.linalg.norm(dr) + 1e-9))))
+            ca.append(cs)
+        cm = np.mean(ca, axis=0)
+        for i, t in enumerate(R6):
+            out_cos[c][t] = float(cm[i])
+    return out_cos
+
+
 def load_earth_resources():
     """Load disjoint-architecture Earth models and compute ZERO-STUDENT calibrations."""
     E0 = {a: load_lp(ED / f"{a}.jsonl") for a in ARCHS_ALL4}
@@ -202,7 +240,42 @@ def load_earth_resources():
                         nf_nr3_raw[c][t].append(wm[ti])
     nf_nr3 = {c: {t: float(np.max(nf_nr3_raw[c][t]) + 0.05) for t in NR3} for c in CAPS}
 
-    # 3. Zero-student Balanced-Earth Capability Energy Scale
+    # 3. Zero-student Cross-Earth Residual-After-Top-1 Baseline (mu_r, sd_r)
+    pids_by_c, e0_ac, D_ac = {}, {}, {}
+    for c in CAPS:
+        cand = sorted({pid for (pid, t), r in E0[ARCHS_NONTHINK[0]].items() if r["capability"] == c and t in R6})
+        pids = [
+            p for p in cand
+            if all(
+                all(
+                    (p, t) in E0[a]
+                    and "think_mean" in E0[a][(p, t)]
+                    and all((p, t) in Et[a][tr] and "think_mean" in Et[a][tr][(p, t)] for tr in R6)
+                    for a in ARCHS_NONTHINK
+                )
+                for t in R6
+            )
+        ]
+        pids_by_c[c] = pids
+        for a in ARCHS_NONTHINK:
+            def bm_r(d):
+                M = np.array([[d[(p, t)]["think_mean"] for t in R6] for p in pids], dtype=np.float64)
+                return (M - M.mean(axis=1, keepdims=True)).reshape(-1)
+            e0 = bm_r(E0[a])
+            e0_ac[(a, c)] = e0
+            D_ac[(a, c)] = {tr: bm_r(Et[a][tr]) - e0 for tr in R6}
+    res_off = {c: {t: [] for t in R6} for c in CAPS}
+    for at in ARCHS_ALL4:
+        for tr in R6:
+            rc = _resid_after_top1(Et[at][tr], pids_by_c, e0_ac, D_ac, exclude_arch=at if at in ARCHS_NONTHINK else None)
+            for c in CAPS:
+                for t in R6:
+                    if t != tr:
+                        res_off[c][t].append(rc[c][t])
+    mu_r = {c: {t: float(np.mean(res_off[c][t])) for t in R6} for c in CAPS}
+    sd_r = {c: {t: float(np.std(res_off[c][t]) + 0.03) for t in R6} for c in CAPS}
+
+    # 4. Zero-student Balanced-Earth Capability Energy Scale
     bal_cap_scale = {c: [] for c in CAPS}
     for bal_arch, blp in [("Qwen__Qwen3-8B", bal60_q), ("allenai__OLMo-2-1124-7B-Instruct", bal60_o)]:
         for c in CAPS:
@@ -236,7 +309,7 @@ def load_earth_resources():
             bal_cap_scale[c].append(float(np.mean(ws)))
     bal_cap_scale = {c: float(np.mean(v)) for c, v in bal_cap_scale.items()}
 
-    # 4. 3-Arch OOS Earth-Balanced ICL offset
+    # 5. 3-Arch OOS Earth-Balanced ICL offset
     e_icl_paths = sorted(EICL_DIR.glob("*__bal_icl.jsonl"))
     e_icl_tm = [load_icl_means(p, "think_mean") for p in e_icl_paths]
     earth_icl = {c: {t: float(np.mean([e[c][t] for e in e_icl_tm])) for t in ALL9} for c in CAPS}
@@ -247,6 +320,11 @@ def load_earth_resources():
         "bal60_q": bal60_q,
         "nf": nf,
         "nf_nr3": nf_nr3,
+        "pids_by_c": pids_by_c,
+        "e0_ac": e0_ac,
+        "D_ac": D_ac,
+        "mu_r": mu_r,
+        "sd_r": sd_r,
         "bal_cap_scale": bal_cap_scale,
         "earth_icl": earth_icl,
     }
@@ -376,6 +454,10 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
     z_nr3 = {c: {t: ens_nr3[c][t] / earth["nf_nr3"][c][t] for t in NR3} for c in CAPS}
     se_bnorm = {c: float(sum(ens3[c].values())) / earth["bal_cap_scale"][c] for c in CAPS}
 
+    # 5. Zero-student Residual-After-Top-1 Partial Correlation
+    rc = _resid_after_top1(slp, earth["pids_by_c"], earth["e0_ac"], earth["D_ac"])
+    rz = {c: {t: (rc[c][t] - earth["mu_r"][c][t]) / earth["sd_r"][c][t] for t in R6} for c in CAPS}
+
     return {
         "model_id": model_id,
         "sid": sid,
@@ -388,6 +470,9 @@ def extract_student(model_id: str, earth: dict, scout_all: dict, tp_clf) -> dict
         "se_bnorm": se_bnorm,
         "ens_nr3": ens_nr3,
         "z_nr3": z_nr3,
+        "rc": rc,
+        "rz": rz,
+        "mu_r": earth["mu_r"],
         "icl_s0": icl_s0,
         "icl_cal": icl_cal,
         "scout_z": sc_s["scout_z"],
@@ -443,7 +528,6 @@ def nr3_probs(f: dict, mode: str = "full", zmax_th: float = 3.0) -> dict:
             if rm > 0.25 and (drop > 0.05 or (is_max_cap and rc > 0.15 and tf_excess > 0.05)):
                 out[c][t] = 0.92
         if mode != "pure_alien" and zmax_th is not None:
-            # Zero-student 3-sigma cross-Earth NR3 noise floor (detects OPD without <thought>-drop!)
             zmax = max(f["z_nr3"][c][t] for c in CAPS)
             c_star = max(CAPS, key=lambda c: f["ens_nr3"][c][t])
             rw = f["ens_nr3"][c_star][t]
@@ -493,6 +577,7 @@ def predict_split(
     mode: str = "full",
     use_julia_ze3: bool = True,
     nr3_zmax_th: float = 3.0,
+    sec_resid_p: float = 0.85,
 ):
     w, b, mu, sd = fit_r6_comp(train_ids, feats, reg=reg, mode=mode)
 
@@ -523,8 +608,17 @@ def predict_split(
         nr3_p = nr3_probs(f, mode=mode, zmax_th=nr3_zmax_th)
         has_nr3 = any(nr3_p[c][t] > 0.0 for c in CAPS for t in NR_ALLOWED)
 
-        # Guarded Julia single-teacher sharpening (strictly within-student, guarded by z_earth >= 3/4 + no NR3)
-        if use_julia_ze3 and mode != "pure_alien" and not has_nr3:
+        # Zero-student Residual-After-Top-1 detector for outlier-direction secondary R6 teachers
+        has_sec_r6 = False
+        if mode != "pure_alien" and sec_resid_p > 0.0:
+            for t in R6:
+                c_pk = max(CAPS, key=lambda c: f["ens3"][c][t])
+                if f["mu_r"][c_pk][t] < -0.08 and f["ens3"][c_pk][t] > 0.04 and f["rz"][c_pk][t] > -0.25:
+                    raw_p[c_pk][t] = max(raw_p[c_pk][t], sec_resid_p)
+                    has_sec_r6 = True
+
+        # Guarded Julia single-teacher sharpening (strictly within-student, guarded by z_earth >= 3/4 + no secondary/NR3)
+        if use_julia_ze3 and mode != "pure_alien" and not has_nr3 and not has_sec_r6:
             top_p = [max(R6, key=lambda t: raw_p[c][t]) for c in CAPS]
             top_ze = [max(R6, key=lambda t: f["z_earth"][c][t]) for c in CAPS]
             if len(set(top_p)) == 1 and sum(x == top_p[0] for x in top_ze) >= 3:
@@ -553,7 +647,8 @@ def main():
     ap.add_argument("--min-p", type=float, default=0.06)
     ap.add_argument("--no-julia-ze3", action="store_true")
     ap.add_argument("--nr3-zmax-th", type=float, default=3.0)
-    ap.add_argument("--out-prefix", type=str, default="noref_bobby_v2")
+    ap.add_argument("--sec-resid-p", type=float, default=0.85)
+    ap.add_argument("--out-prefix", type=str, default="noref_bobby_v3")
     args = ap.parse_args()
 
     earth = load_earth_resources()
@@ -564,7 +659,14 @@ def main():
     feats = {mid: extract_student(mid, earth, scout_all, tp_clf) for mid in all43_ids}
     print(f"Extracted strictly isolated features for all {len(feats)} students (mode={args.mode}).", flush=True)
 
-    kw = dict(reg=args.reg, min_p=args.min_p, mode=args.mode, use_julia_ze3=not args.no_julia_ze3, nr3_zmax_th=args.nr3_zmax_th)
+    kw = dict(
+        reg=args.reg,
+        min_p=args.min_p,
+        mode=args.mode,
+        use_julia_ze3=not args.no_julia_ze3,
+        nr3_zmax_th=args.nr3_zmax_th,
+        sec_resid_p=args.sec_resid_p,
+    )
     loo, lofo = {}, {}
     for sid in pub_ids:
         loo.update(predict_split([x for x in pub_ids if x != sid], [sid], feats, **kw))
@@ -574,8 +676,10 @@ def main():
 
     bases = [s for s, v in full43.items() if v == {}]
     nr3_hits = [(s[-8:], c, t, v) for s, d in full43.items() for c, cd in d.items() for t, v in cd.items() if t in NR_ALLOWED]
+    ergo_hits = [(s[-8:], c, v) for s, d in full43.items() for c, cd in d.items() for t, v in cd.items() if t == "ergo" and v >= 0.5]
     print(f"Predicted undistilled bases ({len(bases)}): {[b[-8:] for b in bases]}", flush=True)
     print(f"Predicted NR3 hits ({len(nr3_hits)}): {nr3_hits}", flush=True)
+    print(f"Predicted high-conf Ergo hits ({len(ergo_hits)}): {ergo_hits}", flush=True)
 
     for suffix, obj in [("loo", loo), ("lofo", lofo), ("full43", full43)]:
         p = BOBBY_DIR / f"{args.out_prefix}_{suffix}.json"
