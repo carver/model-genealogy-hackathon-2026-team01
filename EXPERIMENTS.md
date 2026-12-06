@@ -180,7 +180,7 @@ responses a higher likelihood than its base model does?
 
 _git user.name: `Bobby Faber` · branch `bobby/thinking-scout-pid`_
 
-**Now running:** GPU 0 from 23:45Z (~8 min): 2-fold OOS balanced-9-teacher LoRA on 2 disjoint Earth models (`Qwen/Qwen3-8B`, `allenai/OLMo-2-1124-7B-Instruct`) via `bobby/train_earth_bal.py` to build the `{Earth_0, Earth'_bal}` 2D Earth Basis. `~$0.15` total OpenRouter spend.
+**Now running:** nothing on the node (GPU 0 released; 2-fold OOS `Earth'_bal` complete for `Qwen3-8B` & `OLMo-2-7B`). `~$0.15` total OpenRouter spend.
 
 **Current focus:** fusing thinking-aware DistillDetect logprobs, thinking-channel SCOUT/TF-IDF/NNLS, and Pythagorean weight-delta lineage DAG + `embed/layers` regime forensics (framed via Natural Latents, PID, and Model Hermeneutics).
 
