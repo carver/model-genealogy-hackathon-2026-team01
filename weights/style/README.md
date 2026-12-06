@@ -45,3 +45,18 @@ below). Its style rule scores 74.3 on the public dry run.
 Run from a folder holding `think_gens/`, `teacher_responses.jsonl` and `families.json`:
 `python think_shares.py DATA` then `python build_v3.py DATA REPO OUT.json`.
 `build_v3.py --public-style` needs Brody's `method/local_score.py` in `brody_method/`.
+
+## Stored outputs and earlier variants
+
+`data/` holds what the failed tests above produced, so they can be re-read without a GPU:
+`think_long/` (uncapped thinking for 6 students, from `gen_long.py`), `think_prefill/`
+(continuations for 8 models, from `gen_prefill.py`), `len.json`, `joint.json` (the output
+of `joint.py`) and `combo_loo.json` (the output of `scratch/combine.py`).
+`lengths.py`, `joint.py` and `prefill_score.py` also need Thomas's
+`teacher_responses.jsonl`, Bobby's `think_gens/` and `families.json` beside them.
+
+`scratch/` holds scripts that were run during the hackathon and never committed, as they
+were: `think_style.py` and `think_style2.py` (earlier versions of `think_shares.py`),
+`capassign.py` (reads a capability from the shares) and `combine.py` (a calibrator over
+log-probability shifts, fitted leaving one student out).
+No result from `capassign.py` or `combine.py` was recorded.

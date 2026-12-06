@@ -134,3 +134,11 @@ Final official submission, 02:29:53Z, seven seconds before the deadline:
 556fc519-cc26-443d-8a6b-af0f5ad9422c. That is the best score from this work.
 
 The script and files are exploratory and unreviewed.
+
+## Scratch scripts and server replies
+
+`scratch/` holds the dry-run sweeps behind the bucket finding (`sweep.py` to
+`sweep7.py`) and `submit_at.py`, which posted an official file at a set time, as they
+were run. `submit_at.py` makes an official submission: CLAUDE.md requires the user's
+approval before each one.
+`official/` holds the server's replies to the official files C, D, E and G.
