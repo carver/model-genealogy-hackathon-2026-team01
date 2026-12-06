@@ -3,6 +3,11 @@
 # Written by llm-toolbox's `build-paper vendor`; `build-paper vendor --check` there lists
 # where this copy differs from the toolbox's, and `build-paper vendor` updates it.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Edited here, to upstream: --no-project, so the build installs only paperkit's four dependencies
+# and never this repo's environment (torch and the CUDA wheels, several GB, which `uv run` would
+# otherwise sync in silence before even -h). A data source in paper/data/ therefore reads result
+# files and can't import genealogy's dependencies.
 # No __pycache__ in the project, which --final would find uncommitted
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" exec uv run -q \
+  --no-project --python '>=3.11' \
   --with-requirements "$root/paperkit/requirements.txt" python -P -m paperkit "$@"
