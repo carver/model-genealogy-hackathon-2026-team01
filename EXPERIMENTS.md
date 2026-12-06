@@ -78,6 +78,10 @@ then correcting the weight-anchor predictions with it.
   ranks teacher cells at AUC 0.88 to 0.91 on the 34 private students. It does not separate
   `large`, `beam` and `inkling`. GPUs released. **Bobby (`alien_probe.py`) and Julia
   (`~/julia/noref`) work on the same No-Ref goal.** Details: `noref/README.md` on `carver`.
+- 2026-12-06 02:29Z: **final official submission `556fc519-cc26-443d-8a6b-af0f5ad9422c`:
+  private 99.4091, public 100.0000** (team best, sent 7 seconds before the deadline).
+  `weights/tokens/full_bucketG.json` on `carver` (sha256 5848a78a...): the 99.3993 file
+  plus the three confirmed Apertus `7bfc4833` token cells.
 - 2026-12-06 02:20Z: probe E scored 99.2764 (submission `ec705164`), between two predicted
   rows. D and E together rule out "Ergo on IF only for all ten" (both came in about 0.10
   above that prediction) but do not single out which group holds Ergo on which second
