@@ -78,6 +78,13 @@ then correcting the weight-anchor predictions with it.
   ranks teacher cells at AUC 0.88 to 0.91 on the 34 private students. It does not separate
   `large`, `beam` and `inkling`. GPUs released. **Bobby (`alien_probe.py`) and Julia
   (`~/julia/noref`) work on the same No-Ref goal.** Details: `noref/README.md` on `carver`.
+- 2026-12-06 01:12Z: **the ten Gemma 12B Ergo students do not all have Ergo on IF only.**
+  Probe `weights/tokens/full_probeD.json` (Ergo added at 0.5/0.4/0.3 on reasoning/math/
+  agentic) scored 99.3727, a change of -0.027 where IF-only predicts -0.127 (submission
+  `da074467`; best is still 99.3993). Fits: six students with Ergo on agentic, or three on
+  reasoning plus `fa705e29` on agentic. Probe E goes out at 01:42:38Z to tell which
+  groups; predictions in `weights/tokens/README.md` on `carver`. **The 5-minute slots from
+  02:00Z are planned for the corrected file: please leave them to Jason's session.**
 - 2026-12-06 00:02Z: **official submission `7ed4cea9-0ebb-41eb-9c0c-8fe0c6eb071a`: private
   99.3993, public 100.0000** (team best). `weights/tokens/full_bucketC.json` on `carver`
   (sha256 382cc605...). Confirms three buckets: Apertus `9bce30de` in (25, 50], `7bfc4833`
